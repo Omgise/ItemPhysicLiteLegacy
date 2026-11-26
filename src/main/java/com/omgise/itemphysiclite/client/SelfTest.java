@@ -1,0 +1,224 @@
+/*
+ * ItemPhysic Lite Legacy
+ * Copyright (C) 2026 Omgise
+ * This program is free software: you can redistribute it and/or modify it under the terms of the
+ * GNU General Public License as published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ */
+package com.omgise.itemphysiclite.client;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.enchantment.Enchantment;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.MathHelper;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldSettings;
+import net.minecraft.world.WorldType;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import cpw.mods.fml.common.gameevent.TickEvent;
+
+/**
+ * Developer harness, dormant unless the game is started with {@code -Ditemphysiclite.selftest=true}.
+ *
+ * <p>
+ * It creates a superflat creative world, drops a small zoo of items (sword for orientation, block item for the 3D
+ * path, potion for the multi-pass path, a stack of five, a plain item and a cross-shaped block) on the grass in front
+ * of the player, then keeps tossing a sword so screenshots can also catch the airborne animation. When the scene is in
+ * place it logs {@code SELFTEST_READY}; starting the same thing with
+ * {@code -Ditemphysiclite.selftest.vanilla=true} renders the identical scene with the vanilla renderer for comparison.
+ */
+public final class SelfTest {
+
+    private static final Logger LOG = LogManager.getLogger("ItemPhysicLite/SelfTest");
+
+    /** Ticks to wait before the main menu is up and the world can be launched. */
+    private static final int LAUNCH_AT_TICK = 80;
+
+    /** Ticks after the world appeared before the scene is built (chunks / player need a moment). */
+    private static final int BUILD_AFTER_WORLD_TICKS = 40;
+
+    /** Ticks between building the scene and reporting readiness. */
+    private static final int READY_AFTER_BUILD_TICKS = 40;
+
+    private static final double GROUND_Y = 4.0D;
+
+    private int ticks;
+    private int worldTicks;
+    private boolean launched;
+    private boolean built;
+    private boolean ready;
+    private int baseX;
+    private int baseZ;
+
+    public static boolean isEnabled() {
+        return Boolean.getBoolean("itemphysiclite.selftest");
+    }
+
+    @SubscribeEvent
+    public void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+
+        Minecraft minecraft = Minecraft.getMinecraft();
+        if (minecraft == null) {
+            return;
+        }
+
+        this.ticks++;
+
+        if (!this.launched && this.ticks >= LAUNCH_AT_TICK && minecraft.theWorld == null) {
+            this.launched = true;
+            WorldSettings settings = new WorldSettings(
+                1234567890L,
+                WorldSettings.GameType.CREATIVE,
+                false,
+                false,
+                WorldType.FLAT);
+            LOG.info("SELFTEST: launching superflat test world");
+            minecraft.launchIntegratedServer("ItemPhysicLiteSelfTest", "ItemPhysicLiteSelfTest", settings);
+            return;
+        }
+
+        if (minecraft.theWorld == null || minecraft.thePlayer == null) {
+            return;
+        }
+
+        this.worldTicks++;
+        minecraft.theWorld.setWorldTime(6000L);
+
+        if (!this.built && this.worldTicks > BUILD_AFTER_WORLD_TICKS) {
+            this.built = true;
+            buildScene(minecraft);
+        }
+
+        if (this.built) {
+            // Re-apply every tick: the integrated server likes to push its own look angles back onto the client.
+            minecraft.thePlayer.rotationYaw = 180.0F;
+            minecraft.thePlayer.rotationPitch = 33.0F;
+        }
+
+        if (this.built && !this.ready && this.worldTicks > BUILD_AFTER_WORLD_TICKS + READY_AFTER_BUILD_TICKS) {
+            this.ready = true;
+            dumpEntities(minecraft);
+            LOG.info("SELFTEST_READY");
+        }
+
+        // Keep something in the air so a screenshot taken at an arbitrary moment still shows the flight pose.
+        if (this.built && this.worldTicks % 40 == 0 && "all".equals(scene())) {
+            tossSword(minecraft);
+        }
+    }
+
+    private void dumpEntities(Minecraft minecraft) {
+        int count = 0;
+        for (Object object : minecraft.theWorld.loadedEntityList) {
+            if (object instanceof EntityItem) {
+                EntityItem item = (EntityItem) object;
+                count++;
+                LOG.info(
+                    "SELFTEST: entity #{} {} at ({}, {}, {}) onGround={} motion=({}, {}, {})",
+                    item.getEntityId(),
+                    item.getEntityItem(),
+                    (float) item.posX,
+                    (float) item.posY,
+                    (float) item.posZ,
+                    item.onGround,
+                    (float) item.motionX,
+                    (float) item.motionY,
+                    (float) item.motionZ);
+            }
+        }
+        LOG.info("SELFTEST: {} item entities in the world", count);
+    }
+
+    private static String scene() {
+        return System.getProperty("itemphysiclite.selftest.scene", "all");
+    }
+
+    private void buildScene(Minecraft minecraft) {
+        World world = minecraft.theWorld;
+        this.baseX = MathHelper.floor_double(minecraft.thePlayer.posX);
+        this.baseZ = MathHelper.floor_double(minecraft.thePlayer.posZ);
+
+        minecraft.thePlayer.rotationYaw = 180.0F;
+        minecraft.thePlayer.rotationPitch = 35.0F;
+        minecraft.gameSettings.fancyGraphics = true;
+
+        ItemStack[] stacks = sceneStacks();
+
+        int columns = Math.min(3, stacks.length);
+        for (int i = 0; i < stacks.length; ++i) {
+            int column = i % columns;
+            int row = i / columns;
+            double x = this.baseX + 0.5D + (column - (columns - 1) / 2.0D) * 1.8D;
+            double z = this.baseZ + 0.5D - 3.5D - row * 2.8D;
+
+            // Spawn a bit above the floor and far enough apart that collisions do not shove the test items around.
+            EntityItem entity = new EntityItem(world, x, GROUND_Y + 0.7D, z, stacks[i]);
+            entity.motionX = 0.0D;
+            entity.motionY = 0.0D;
+            entity.motionZ = 0.0D;
+            world.spawnEntityInWorld(entity);
+
+            LOG.info("SELFTEST: spawned {} at {}, {}, {}", stacks[i], x, GROUND_Y, z);
+        }
+    }
+
+    private static ItemStack[] sceneStacks() {
+        String scene = scene();
+
+        if ("stone".equals(scene)) {
+            return new ItemStack[] { new ItemStack(Blocks.stone) };
+        }
+        if ("flower".equals(scene)) {
+            return new ItemStack[] { new ItemStack(Blocks.yellow_flower) };
+        }
+        if ("sword".equals(scene)) {
+            return new ItemStack[] { new ItemStack(Items.wooden_sword) };
+        }
+        if ("enchanted".equals(scene)) {
+            ItemStack enchantedSword = new ItemStack(Items.diamond_sword);
+            enchantedSword.addEnchantment(Enchantment.sharpness, 3);
+            return new ItemStack[] { enchantedSword };
+        }
+        if ("potion".equals(scene)) {
+            return new ItemStack[] { new ItemStack(Items.potionitem, 1, 16421) };
+        }
+        if ("arrows".equals(scene)) {
+            return new ItemStack[] { new ItemStack(Items.arrow, 5) };
+        }
+        if ("diamond".equals(scene)) {
+            return new ItemStack[] { new ItemStack(Items.diamond) };
+        }
+
+        ItemStack enchantedSword = new ItemStack(Items.diamond_sword);
+        enchantedSword.addEnchantment(Enchantment.sharpness, 3);
+
+        return new ItemStack[] { new ItemStack(Items.wooden_sword), new ItemStack(Blocks.stone),
+            new ItemStack(Items.potionitem, 1, 16421), new ItemStack(Items.arrow, 5), new ItemStack(Items.diamond),
+            enchantedSword };
+    }
+
+    private void tossSword(Minecraft minecraft) {
+        World world = minecraft.theWorld;
+        EntityItem entity = new EntityItem(
+            world,
+            this.baseX + 0.5D,
+            GROUND_Y + 0.02D,
+            this.baseZ + 0.5D - 7.5D,
+            new ItemStack(Items.iron_sword));
+        entity.motionX = 0.0D;
+        entity.motionY = 0.9D;
+        entity.motionZ = -0.08D;
+        world.spawnEntityInWorld(entity);
+        LOG.info("SELFTEST: tossed a sword");
+    }
+}
