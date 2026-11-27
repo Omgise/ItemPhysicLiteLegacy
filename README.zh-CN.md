@@ -28,7 +28,7 @@ Minecraft **1.7.10 / Forge** 的掉落物物理「轻量版」。
 - **3D 方块物品**：保持直立、落在地面上，并跟随物品的 yaw / 翻滚
 - **原版渲染原封不动**：姿势是注入进 `RenderItem` 的，所以贴图集绑定、物品染色、附魔光效、多 pass 物品、
   方块物品缩放、Forge `IItemRenderer` 钩子全都照常工作
-- **落地音效**：物品落地时播放所踩方块的脚步声（可配置）；只有真正下落过才响，且每次落地只响一次，弹跳的物品不会反复触发
+- **落地音效**：物品落地时播放所踩方块的脚步声（可配置），雪层、台阶这类半格方块也会用它们自己的脚步声；只有真正下落过才响，且每次落地只响一次，弹跳的物品不会反复触发
 - **可配置的消失计时**：不再是原版固定的 6000 tick（可改、可关）
 - **匠魂（Tinkers' Construct）**：掉落的工具也会放平（GTNH 版和原版 1.7.10 版都适用）
 
@@ -64,7 +64,7 @@ Minecraft **1.7.10 / Forge** 的掉落物物理「轻量版」。
 | `enableDropSounds` | `true` | 落地时是否播放音效 |
 | `enableMaterialSensitiveFallSounds` | `true` | 用脚下方块的脚步声代替 `itemDropSound` |
 | `itemDropSound` | `step.cloth` | 兜底的落地音效 |
-| `itemFallSoundVolume` | `0.8` | 落地音效音量 |
+| `itemFallSoundVolume` | `0.4` | 落地音效音量 |
 | `vanillaRendered` | 空 | 物品注册名列表（如 `minecraft:ender_pearl`），列表内的物品保持原版姿势 |
 
 ## 兼容性

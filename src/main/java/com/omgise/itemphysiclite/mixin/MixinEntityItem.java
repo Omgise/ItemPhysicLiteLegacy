@@ -75,11 +75,20 @@ public abstract class MixinEntityItem {
         this.itemphysiclite$lastSoundAge = item.age;
 
         String sound = Config.fallSound;
+        Block support = null;
         if (Config.materialSensitiveFallSounds) {
             int x = MathHelper.floor_double(item.posX);
-            int y = MathHelper.floor_double(item.posY - 0.5D);
             int z = MathHelper.floor_double(item.posZ);
+            // Start just under the item's feet and walk down until a non-air block is found, so partial blocks
+            // (snow layers, slabs, ...) are picked up as the block the item actually rests on instead of the
+            // full block underneath them.
+            int y = MathHelper.floor_double(item.posY - 0.01D);
             Block below = item.worldObj.getBlock(x, y, z);
+
+            for (int i = 0; i < 3 && (below == null || below.getMaterial() == Material.air); ++i) {
+                below = item.worldObj.getBlock(x, --y, z);
+            }
+            support = below;
 
             if (below != null && below.getMaterial() != Material.air) {
                 sound = below.stepSound.getStepResourcePath();
@@ -100,8 +109,9 @@ public abstract class MixinEntityItem {
         if (Boolean.getBoolean("itemphysiclite.debug")) {
             LogManager.getLogger("ItemPhysicLite/Lifecycle")
                 .info(
-                    "fall sound {} for {} (#{} y={} air={})",
+                    "fall sound {} from [{}] for {} (#{} y={} air={})",
                     sound,
+                    support == null ? "null" : Block.blockRegistry.getNameForObject(support),
                     item.getEntityItem(),
                     item.getEntityId(),
                     (float) item.posY,

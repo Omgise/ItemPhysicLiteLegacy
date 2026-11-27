@@ -30,8 +30,9 @@ Same scene, same camera: wooden sword, stone block, potion, a stack of five arro
 - **3D block items** — stay upright, rest on the floor, and follow the item's yaw / tumble
 - **Vanilla rendering untouched** — the pose is injected into `RenderItem` itself, so atlas binding, item colours,
   enchantment glint, multi-pass items, block-item scaling and the Forge `IItemRenderer` hook all keep working
-- **Landing sounds** — items play the step sound of the block they land on (configurable). A sound is only played
-  after a real fall, once per landing, so bouncing items do not retrigger it
+- **Landing sounds** — items play the step sound of the block they land on (configurable), including partial blocks
+  such as snow layers and slabs. A sound is only played after a real fall, once per landing, so bouncing items do not
+  retrigger it
 - **Configurable despawn timer** — instead of vanilla's fixed 6000 ticks (configurable or disableable)
 - **Tinkers' Construct** — dropped tools lie flat too (works with the GTNH fork and the original 1.7.10 build)
 
@@ -68,7 +69,7 @@ Same scene, same camera: wooden sword, stone block, potion, a stack of five arro
 | `enableDropSounds` | `true` | Play a sound when an item lands |
 | `enableMaterialSensitiveFallSounds` | `true` | Use the step sound of the block below instead of `itemDropSound` |
 | `itemDropSound` | `step.cloth` | Fallback landing sound |
-| `itemFallSoundVolume` | `0.8` | Volume of the landing sound |
+| `itemFallSoundVolume` | `0.4` | Volume of the landing sound |
 | `vanillaRendered` | empty | Item registry names (e.g. `minecraft:ender_pearl`) that should keep the vanilla pose |
 
 ## Compatibility
