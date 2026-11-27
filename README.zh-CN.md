@@ -2,14 +2,15 @@
 
 [English](README.md) | **简体中文**
 
-Minecraft **1.7.10 / Forge** 的掉落物物理「轻量版」——一个纯客户端视觉模组。
+Minecraft **1.7.10 / Forge** 的掉落物物理「轻量版」。
 
-被丢到地上的物品会**平躺**下来、飞行途中**翻滚**、落地后**静止**，而不是像原版那样竖着悬浮、上下浮动。
+被丢到地上的物品会**平躺**下来、飞行途中**翻滚**、落地后**静止**，不再像原版那样竖着悬浮、上下浮动。
+姿势和原版 ItemPhysic 一致，这个模组只是把「渲染以外的部分」全部留下不做。
 
-> 思路和 CreativeMD 的 [ItemPhysic Lite](https://modrinth.com/mod/itemphysic-lite) 一致：**只改渲染姿势，绝不碰服务端物品实体**。
+> 思路和 CreativeMD 的 [ItemPhysic Lite](https://modrinth.com/mod/itemphysic-lite) 一致：**只改掉落物姿势，绝不碰服务端物品实体**。
 > 完整版 [ItemPhysic](https://modrinth.com/mod/itemphysic)（1.7.10 移植版：
-> [ItemPhysic Legacy Unofficial](https://github.com/kotmatross28729/ItemPhysic-Legacy-Unofficial)）在它之外做的那些事——
-> 燃烧、浮水、拾取面板、物品列表、配置界面——这里**故意都没有**。这正是它「轻」的原因。
+> [ItemPhysic Legacy Unofficial](https://github.com/kotmatross28729/ItemPhysic-Legacy-Unofficial)）还会做燃烧/浮水列表、
+> 拾取面板、自定义投掷、掉落音效，以及这些功能配套的其它模组兼容——这里**都没有**。
 
 | 原版 | ItemPhysic Lite Legacy |
 |---|---|
@@ -19,30 +20,31 @@ Minecraft **1.7.10 / Forge** 的掉落物物理「轻量版」——一个纯客
 
 ## 特性
 
-- **平躺**：2D 物品变成 0.5×0.5 的卡片铺在地面上，中心对准物品实体，底面贴着方块表面
-- **空中翻滚**：飞行中的物品按速度翻转、自转，落地后平滑转正并停下
-- **不悬浮**：去掉原版的上下浮动（`shouldBob`）和面向摄像机的广告牌旋转
+- **平躺**：贴图卡片被旋转到地面上、对准物品实体，和 ItemPhysic 的做法一致
+- **空中翻滚**：飞行中的物品绕水平轴旋转，转速跟随帧时间；一落地立刻回到平躺
+- **不悬浮**：取消原版的上下浮动（`shouldBob`）和面向摄像机的广告牌旋转
 - **堆叠**：保留原版 1/2/3/4/5 份的分档，多出来的份数向上叠成一小摞卡片
-- **3D 方块物品**：保持直立，落在地面上而不是悬空，并跟随物品朝向旋转
-- **保留原版渲染细节**：附魔光效、多 pass 物品（药水）、方块贴图集物品、物品染色与 UV 都是逐项复刻，而不是近似
-- **自定义 `IItemRenderer`**（匠魂工具等 3D 模型）会原样交回原版渲染器
+- **3D 方块物品**：保持直立、落在地面上，并跟随物品的 yaw / 翻滚
+- **原版渲染原封不动**：姿势是注入进 `RenderItem` 的，所以贴图集绑定、物品染色、附魔光效、多 pass 物品、
+  方块物品缩放、Forge `IItemRenderer` 钩子全都照常工作
 
 ## 刻意不做的事
 
 | | ItemPhysic（完整版 / Legacy Unofficial） | 本模组 |
 |---|---|---|
 | 物品平躺 / 翻滚 | ✅ | ✅ |
-| 液体中漂浮 / 下沉、燃烧、爆炸抗性、物品列表 | ✅ | ❌ 保持原版行为 |
-| 拾取面板、耐久、消失计时…… | ✅ | ❌ 保持原版行为 |
+| 液体中漂浮 / 下沉、燃烧、爆炸抗性、物品列表、硫酸抗性 | ✅ | ❌ 保持原版行为 |
+| 拾取面板、自定义投掷、消失计时、掉落音效 | ✅ | ❌ 保持原版行为 |
 | 服务端参与 | ✅ | ❌ 纯客户端 |
-| 运行时依赖 | UniMixins / CreativeCore | **无** |
-| 实现方式 | Mixin + coremod | 替换 `RenderManager` 中的 `EntityItem` 渲染器 |
+| 运行时依赖 | UniMixins / CreativeCore | **UniMixins** |
+| 实现方式 | Mixin + coremod | 一个客户端 `RenderItem` mixin |
 
 ## 安装
 
 1. Minecraft 1.7.10 + Forge 10.13.4.1614
-2. 从 [Releases](https://github.com/Omgise/ItemPhysicLiteLegacy/releases) 下载 `itemphysiclite-v1.0.0.jar`，丢进 `mods/`
-3. 完成。**服务器不需要装**（装了也无害——它什么也不做）
+2. `mods/` 里要有 **UniMixins**——本模组把它声明为必需依赖
+3. 从 [Releases](https://github.com/Omgise/ItemPhysicLiteLegacy/releases) 下载 `itemphysiclite-v1.1.0.jar`，丢进 `mods/`
+4. 完成。**服务器不需要装**（装了也无害——mixin 只在客户端生效）
 
 ## 配置
 
@@ -50,20 +52,32 @@ Minecraft **1.7.10 / Forge** 的掉落物物理「轻量版」——一个纯客
 
 | 项 | 默认 | 说明 |
 |---|---|---|
-| `enabled` | `true` | 关掉即恢复原版渲染，方便对比与排查 |
-| `rotationSpeed` | `1.0` | 自转/翻滚动画的速度倍率；`0` 表示所有物品定格在静止姿态 |
-| `restOffset` | `-0.12` | 卡片相对实体原点的垂直偏移。物品实体的 `posY` 在 0.25 高碰撞箱的中心，所以 `-0.12` 正好把卡片放到地面上 |
-| `vanillaRendered` | 空 | 物品注册名列表（如 `minecraft:ender_pearl`），列表内的物品保持原版外观 |
+| `enabled` | `true` | 关掉即恢复原版姿势，方便对比与排查 |
+| `rotationSpeed` | `1.0` | 翻滚动画的速度倍率；`0` 表示完全不翻滚 |
+| `vanillaRendered` | 空 | 物品注册名列表（如 `minecraft:ender_pearl`），列表内的物品保持原版姿势 |
 
 ## 兼容性
 
-- **完全零字节码改动**：没有 Mixin、没有 coremod，类加载期不做任何事。掉落物渲染器是在 `postInit` 里通过 Forge
-  自带的 `RenderingRegistry.registerEntityRenderingHandler(EntityItem.class, …)` 替换的。
-- 因此它不会和注入 `RenderItem` 的模组打架（本模组根本不走 `RenderItem`）。与同样替换 `EntityItem` 渲染器的模组
-  并存时，后加载的那个生效。
+- 本模组是**只作用于客户端的 `net.minecraft.client.renderer.entity.RenderItem` mixin**。其它注入 `RenderItem`
+  的模组照常工作：注入是叠加的，除了 `shouldBob`（模组启用时返回 `false`）以外没有覆盖任何方法。
+- **带 `ItemRenderType.ENTITY` 自定义 `IItemRenderer` 的物品**（3D 掉落模型）完全按原版渲染：Forge 钩子先于原版
+  2D 绘制执行，这些物品保持直立。完整版 ItemPhysic 用专门的 TConstruct 补丁把匠魂工具也放平，**本模组暂时没有**这个补丁。
+- **被其它实体驮着的物品**（比如 Mo' Creatures 的蚂蚁）故意保持原版姿势，避免把卡片贴在怪物身上。
+- **水里/岩浆里的物品**仍按原版物理漂浮——本模组不改物理。
+- **非整格方块**（雪层、台阶等）没有做特殊偏移，卡片可能略微穿插；完整版有逐方块偏移。
+- **Thaumcraft 基座**同样没有特殊处理。
 - 已在游戏内与 Beddium（`-j8`）、UniMixins 一起实测过。
-- **已知限制**：水里/岩浆里的物品仍按原版物理漂浮（本模组不改物理）；雪层、台阶这类非整格方块上的物品可能略微
-  穿插，介意的话可以调 `restOffset`。
+
+## 与 ItemPhysic Legacy Unofficial 的差异
+
+保留：掉落物的姿势与姿势动画。
+
+刻意不做（它们都不属于渲染）：
+
+- 燃烧 / 浮水 / 爆炸 / 不可摧毁 / 硫酸抗性 / 点燃物品列表，以及这些列表的 OreDictionary、流体支持和
+  Thaumcraft / Et Futurum / HBM 默认内容
+- 拾取面板、投掷力度、消失计时、掉落音效
+- TConstruct 渲染补丁、Thaumcraft 基座、Mo' Creatures 蚂蚁这几个专门的特殊处理（见上）
 
 ## 调试 / 自测
 
@@ -71,14 +85,11 @@ Minecraft **1.7.10 / Forge** 的掉落物物理「轻量版」——一个纯客
 :: 生成一个超平坦创造世界，在玩家面前摆一排测试物品，日志打出 SELFTEST_READY
 -Ditemphysiclite.selftest=true
 
-:: 同一场景改用原版渲染器，用于前后对比截图
+:: 同一场景改用原版姿势，用于前后对比截图
 -Ditemphysiclite.selftest.vanilla=true
 
 :: 只生成一种物品：stone / sword / enchanted / potion / arrows / diamond / flower
 -Ditemphysiclite.selftest.scene=sword
-
-:: 把初始静止角度固定为 0，便于多次截图对比
--Ditemphysiclite.selftest.spin0=true
 ```
 
 ## 构建
@@ -89,11 +100,11 @@ set JAVA_HOME=C:\Java\zulu-25
 gradlew.bat build
 ```
 
-产物为 `build/libs/itemphysiclite-<git tag>.jar`（版本号取自 git tag，所以打包前先 `git tag v1.0.0`）。
+产物为 `build/libs/itemphysiclite-<git tag>.jar`（版本号取自 git tag，所以打包前先 `git tag v1.1.0`）。
 
 ## 许可
 
 GPL-3.0，与 ItemPhysic-Legacy-Unofficial 相同——见 [LICENSE](LICENSE)。
 
 致谢 / 灵感来源：CreativeMD 的 ItemPhysic 与 ItemPhysic Lite，以及 kotmatross28729 的 1.7.10 移植版。
-本模组是独立实现：不包含、也没有从这两者反编译复制任何代码。
+姿势（平躺卡片、yaw、翻滚）沿用了它们的做法，但本模组是独立实现：没有复制、也没有反编译它们的代码。

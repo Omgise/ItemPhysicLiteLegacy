@@ -7,13 +7,10 @@
  */
 package com.omgise.itemphysiclite.proxy;
 
-import net.minecraft.entity.item.EntityItem;
-
 import com.omgise.itemphysiclite.ItemPhysicLiteLegacy;
-import com.omgise.itemphysiclite.client.LiteItemRenderer;
+import com.omgise.itemphysiclite.client.ClientTickHandler;
 import com.omgise.itemphysiclite.client.SelfTest;
 
-import cpw.mods.fml.client.registry.RenderingRegistry;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 
@@ -23,10 +20,11 @@ public class ClientProxy extends CommonProxy {
     public void postInit(FMLPostInitializationEvent event) {
         super.postInit(event);
 
-        // RenderingRegistry entries are flushed into RenderManager.entityRenderMap after all mods finished loading,
-        // so registering here replaces the vanilla RenderItem for dropped items without touching any bytecode.
-        RenderingRegistry.registerEntityRenderingHandler(EntityItem.class, new LiteItemRenderer());
-        ItemPhysicLiteLegacy.LOG.info("Installed the lite dropped-item renderer");
+        // The render pose itself is applied by MixinRenderItem; this handler only keeps the per-frame rotation clock.
+        FMLCommonHandler.instance()
+            .bus()
+            .register(new ClientTickHandler());
+        ItemPhysicLiteLegacy.LOG.info("Installed the lite dropped-item pose (mixin)");
 
         if (SelfTest.isEnabled()) {
             FMLCommonHandler.instance()

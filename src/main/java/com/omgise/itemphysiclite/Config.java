@@ -31,12 +31,6 @@ public final class Config {
     public static float rotationSpeed = 1.0F;
 
     /**
-     * How far the flat card is drawn from the item entity's origin. An item entity's {@code posY} is the center of its
-     * 0.25 high hitbox, so {@code -0.12} puts the card exactly on the block surface.
-     */
-    public static float restOffset = -0.12F;
-
-    /**
      * Items listed here (registry names such as {@code minecraft:ender_pearl}) are drawn by the vanilla renderer
      * instead. Useful for items whose dropped form is a custom model that does not survive being rotated.
      */
@@ -62,14 +56,6 @@ public final class Config {
                 0.0F,
                 5.0F,
                 "Multiplier for the spin/tumble animation. 0 = items never move, 1 = default.");
-
-            restOffset = configuration.getFloat(
-                "restOffset",
-                Configuration.CATEGORY_GENERAL,
-                restOffset,
-                -0.3F,
-                0.3F,
-                "Vertical offset (in blocks) from the item entity's origin to the flat card. -0.12 = resting on the floor.");
 
             String[] vanilla = configuration.getStringList(
                 "vanillaRendered",

@@ -3,17 +3,19 @@
   "modList": [{
     "modid": "${modId}",
     "name": "${modName}",
-    "description": "Lightweight client-side item physics for 1.7.10: dropped items lie flat on the ground, tumble while flying and settle when they land. No mixins, no coremod, no server-side changes.",
+    "description": "Lightweight dropped-item physics for 1.7.10: items lie flat, tumble in flight and settle when they land. Client-side mixin into RenderItem, requires UniMixins.",
     "version": "${modVersion}",
     "mcversion": "${minecraftVersion}",
-    "url": "",
+    "url": "https://github.com/Omgise/ItemPhysicLiteLegacy",
     "updateUrl": "",
     "authorList": ["Omgise"],
     "credits": "Inspired by CreativeMD's ItemPhysic / ItemPhysic Lite and kotmatross28729's 1.7.10 legacy port.",
     "logoFile": "",
     "screenshots": [],
     "parent": "",
-    "requiredMods": [],
+    "requiredMods": [
+      "unimixins"
+    ],
     "dependencies": [],
     "dependants": [],
     "useDependencyInformation": false

@@ -8,6 +8,7 @@
 package com.omgise.itemphysiclite.client;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiIngameMenu;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.init.Blocks;
@@ -102,7 +103,11 @@ public final class SelfTest {
         if (this.built) {
             // Re-apply every tick: the integrated server likes to push its own look angles back onto the client.
             minecraft.thePlayer.rotationYaw = 180.0F;
-            minecraft.thePlayer.rotationPitch = 33.0F;
+            minecraft.thePlayer.rotationPitch = 35.0F;
+            // Screenshots are taken by an external tool, so do not let a lost-focus pause menu cover the scene.
+            if (minecraft.currentScreen instanceof GuiIngameMenu) {
+                minecraft.displayGuiScreen(null);
+            }
         }
 
         if (this.built && !this.ready && this.worldTicks > BUILD_AFTER_WORLD_TICKS + READY_AFTER_BUILD_TICKS) {
