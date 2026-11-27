@@ -1,5 +1,7 @@
 # ItemPhysic Lite Legacy
 
+**English** | [简体中文](README.zh-CN.md)
+
 Lightweight dropped-item physics for **Minecraft 1.7.10 / Forge** — a purely client-side visual mod.
 
 Items you throw on the ground now **lie flat**, **tumble** while they fly and **settle** when they land, instead of
