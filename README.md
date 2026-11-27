@@ -1,93 +1,106 @@
 # ItemPhysic Lite Legacy
 
-Minecraft **1.7.10** / Forge 的掉落物物理「轻量版」：被丢出去的物品会**平躺在地面上**、在空中**翻滚**、落地后**静止**，不再像原版那样竖着悬浮、上下浮动。
+Lightweight dropped-item physics for **Minecraft 1.7.10 / Forge** — a purely client-side visual mod.
 
-> 思路和 CreativeMD 的 [ItemPhysic Lite](https://modrinth.com/mod/itemphysic-lite) 一致：**只改渲染姿势，不改服务端物理**。
-> 完整版 [ItemPhysic](https://modrinth.com/mod/itemphysic)（1.7.10 的 [Legacy Unofficial](https://github.com/kotmatross28729/ItemPhysic-Legacy-Unofficial)）里的燃烧/浮水/拾取面板/物品列表/配置界面，这个模组**都没有**——这也是它「轻」的原因。
+Items you throw on the ground now **lie flat**, **tumble** while they fly and **settle** when they land, instead of
+hovering upright and bobbing up and down like in vanilla.
 
-| 原版 | ItemPhysic Lite Legacy |
+> Same idea as CreativeMD's [ItemPhysic Lite](https://modrinth.com/mod/itemphysic-lite): **only the rendering pose
+> changes, the server-side item entity is never touched**.
+> Everything the full [ItemPhysic](https://modrinth.com/mod/itemphysic) (1.7.10 port:
+> [ItemPhysic Legacy Unofficial](https://github.com/kotmatross28729/ItemPhysic-Legacy-Unofficial)) does beyond that —
+> burning, floating, the pickup panel, item lists, a config GUI — is deliberately **not** here. That is what makes it
+> "lite".
+
+| Vanilla | ItemPhysic Lite Legacy |
 |---|---|
-| ![](docs/before-vanilla.png) | ![](docs/after-lite.png) |
+| ![Vanilla: items hover upright](docs/before-vanilla.png) | ![Lite: items lie flat on the ground](docs/after-lite.png) |
 
-（同一场景、同一机位：木剑、石头、药水、5 支箭、钻石、附魔钻石剑。左边原版全部竖着悬浮，右边全部平躺在地。）
+Same scene, same camera: wooden sword, stone block, potion, a stack of five arrows, diamond, enchanted diamond sword.
 
-## 特性
+## Features
 
-- **平躺**：2D 物品按 0.5×0.5 的卡片平铺在地面上，卡片中心对准物品实体，底面贴地
-- **翻滚**：物品在空中时按速度翻滚并自转，落地后平滑转正、停止
-- **不悬浮**：去掉原版的上下浮动（`shouldBob`）与面向玩家的广告牌旋转
-- **堆叠**：仍按原版数量分档（1/2/3/4/5 份），多份时卡片向上叠成一摞
-- **3D 方块物品**：保持直立，落到地面上而不是悬空，随物品朝向旋转
-- **附魔光效 / 多 pass 物品 / 方块纹理物品**：沿用原版渲染细节（UV、染色、glint、贴图集）逐项复刻
-- **自定义 ENTITY 渲染器**（匠魂工具之类的 3D 模型）自动交回原版渲染，不会变形
+- **Lies flat** — 2D items become 0.5×0.5 cards lying on the floor, centered on the item entity, bottom face on the
+  block surface
+- **Tumbles in flight** — airborne items flip and spin proportional to their speed, then smoothly rotate flat and
+  stop on landing
+- **No hovering** — vanilla's bobbing (`shouldBob`) and camera-facing billboard rotation are gone
+- **Stacks** — the vanilla 1/2/3/4/5 copy tiers are kept; extra copies stack up as a small pile of cards
+- **3D block items** — stay upright, rest on the floor instead of floating, and follow the item's facing
+- **Vanilla render details preserved** — enchantment glint, multi-pass items (potions), block-atlas items, item
+  colours and UVs are all replicated rather than approximated
+- **Custom `IItemRenderer`s** (Tinkers' tools and other 3D models) are handed back to the vanilla renderer untouched
 
-## 不做什么（与完整版的区别）
+## What it deliberately does not do
 
-| | ItemPhysic（完整版 / Legacy Unofficial） | 本模组 |
+| | ItemPhysic (full / Legacy Unofficial) | This mod |
 |---|---|---|
-| 掉落物平躺 / 翻滚 | ✅ | ✅ |
-| 浮水、沉水、燃烧、爆炸抗性、物品列表 | ✅ | ❌ 保持原版 |
-| 拾取面板、耐久、消失时间…… | ✅ | ❌ 保持原版 |
-| 服务端参与 | ✅ | ❌ 纯客户端 |
-| 运行时依赖 | UniMixins / CreativeCore | **无** |
-| 实现方式 | Mixin + coremod | 替换 `RenderManager` 里的 `EntityItem` 渲染器 |
+| Items lie flat / tumble | ✅ | ✅ |
+| Float / sink in liquids, burning, explosion resistance, item lists | ✅ | ❌ vanilla behaviour |
+| Pickup panel, durability, despawn timer, … | ✅ | ❌ vanilla behaviour |
+| Server involvement | ✅ | ❌ client-side only |
+| Runtime dependencies | UniMixins / CreativeCore | **none** |
+| Implementation | Mixin + coremod | swaps the `EntityItem` renderer in `RenderManager` |
 
-## 安装
+## Install
 
 1. Minecraft 1.7.10 + Forge 10.13.4.1614
-2. 下载 [Releases](https://github.com/Omgise/ItemPhysicLiteLegacy/releases) 里的 `itemphysiclite-v1.0.0.jar`，丢进 `mods/`
-3. 进游戏即可。**服务器不用装**（装了也不会做事）
+2. Download `itemphysiclite-v1.0.0.jar` from [Releases](https://github.com/Omgise/ItemPhysicLiteLegacy/releases) and
+   drop it into `mods/`
+3. That's it. **Servers do not need it** (installing it there is harmless — it does nothing)
 
-## 配置
+## Configuration
 
-首次启动生成 `config/itemphysiclite.cfg`：
+`config/itemphysiclite.cfg` is generated on first launch:
 
-| 项 | 默认 | 说明 |
+| Option | Default | Description |
 |---|---|---|
-| `enabled` | `true` | 关掉即恢复原版渲染，方便对比/排查 |
-| `rotationSpeed` | `1.0` | 翻滚/自转速度倍率，`0` 表示物品永远静止摆放 |
-| `restOffset` | `-0.12` | 卡片相对物品实体原点的垂直偏移。物品实体的 `posY` 在 0.25 高碰撞箱的中心，`-0.12` 正好贴地 |
-| `vanillaRendered` | 空 | 物品注册名列表（如 `minecraft:ender_pearl`），列表内的物品改用原版渲染 |
+| `enabled` | `true` | Turn off to get the vanilla renderer back (useful for comparisons and debugging) |
+| `rotationSpeed` | `1.0` | Multiplier for the spin/tumble animation; `0` freezes every item in its resting pose |
+| `restOffset` | `-0.12` | Vertical offset from the entity origin to the card. An item entity's `posY` is the centre of its 0.25-high hitbox, so `-0.12` puts the card exactly on the floor |
+| `vanillaRendered` | empty | Item registry names (e.g. `minecraft:ender_pearl`) that should keep the vanilla look |
 
-## 兼容性
+## Compatibility
 
-- **零字节码改动**：没有 Mixin、没有 coremod，不在类加载期做任何事。只在 `postInit` 用 Forge 官方的
-  `RenderingRegistry.registerEntityRenderingHandler(EntityItem.class, …)` 把掉落物渲染器换掉。
-- 因此和其它**同样替换 `EntityItem` 渲染器**的模组是「后加载者生效」的关系；和只注入 `RenderItem` 的模组互不干扰
-  （本模组根本不走 `RenderItem`）。
-- 和 Beddium（`-j8`）、UniMixins 一起在测试实例里实机验证过。
-- **已知限制**：水里/岩浆里的物品仍按原版物理漂浮（本模组不改物理）；雪层、台阶这类非整格地面上的物品可能略微
-  穿插，可用 `restOffset` 微调。
+- **No bytecode changes at all** — no Mixin, no coremod, nothing happens during class loading. The dropped-item
+  renderer is replaced in `postInit` through Forge's own
+  `RenderingRegistry.registerEntityRenderingHandler(EntityItem.class, …)`.
+- Because of that, it does not fight with mods that inject into `RenderItem` (this mod never goes through
+  `RenderItem`). With other mods that *also* replace the `EntityItem` renderer, the last one loaded wins.
+- Tested in game together with Beddium (`-j8`) and UniMixins.
+- **Known limitations**: items in water/lava still float the vanilla way (this mod does not change physics); items on
+  non-full blocks such as snow layers or slabs may clip slightly — tune `restOffset` if it bothers you.
 
-## 调试自测
+## Debug / self-test
 
 ```bat
-:: 自动开一个超平坦创造世界、在玩家面前摆一排物品，日志打出 SELFTEST_READY 后停住
+:: Creates a superflat creative world, drops a row of test items in front of the player and logs SELFTEST_READY
 -Ditemphysiclite.selftest=true
 
-:: 同一个场景改用原版渲染器，用于截图对比
+:: Renders the same scene with the vanilla renderer, for before/after screenshots
 -Ditemphysiclite.selftest.vanilla=true
 
-:: 只生成某一种物品：stone / sword / enchanted / potion / arrows / diamond / flower
+:: Only spawn one kind of item: stone / sword / enchanted / potion / arrows / diamond / flower
 -Ditemphysiclite.selftest.scene=sword
 
-:: 把初始朝向固定为 0，方便比较截图
+:: Pin the initial resting angle to 0 so screenshots are comparable between runs
 -Ditemphysiclite.selftest.spin0=true
 ```
 
-## 构建
+## Building
 
 ```bat
-cd /d D:\mcdev\forge\ItemPhysicLiteLegacy
+cd path\to\ItemPhysicLiteLegacy
 set JAVA_HOME=C:\Java\zulu-25
 gradlew.bat build
 ```
 
-产物：`build/libs/itemphysiclite-<git tag>.jar`（版本号来自 git tag，打包前先 `git tag v1.0.0`）。
+The artifact is `build/libs/itemphysiclite-<git tag>.jar` (the version comes from the git tag, so tag before
+building, e.g. `git tag v1.0.0`).
 
-## 许可
+## License
 
-GPL-3.0（与 ItemPhysic-Legacy-Unofficial 相同），见 [LICENSE](LICENSE)。
+GPL-3.0, the same licence as ItemPhysic-Legacy-Unofficial — see [LICENSE](LICENSE).
 
-灵感来源：CreativeMD 的 ItemPhysic / ItemPhysic Lite，以及 kotmatross28729 的 1.7.10 Legacy 移植版。
-本模组是独立实现：没有包含、也没有反编译后复制这两者的代码。
+Credits / inspiration: CreativeMD's ItemPhysic and ItemPhysic Lite, and kotmatross28729's 1.7.10 legacy port.
+This is an independent implementation: it contains no code copied from, or decompiled out of, either of them.
