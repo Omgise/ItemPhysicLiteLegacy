@@ -61,7 +61,8 @@ Minecraft **1.7.10 / Forge** 的掉落物物理「轻量版」。
 - 本模组是**只作用于客户端的 `net.minecraft.client.renderer.entity.RenderItem` mixin**。其它注入 `RenderItem`
   的模组照常工作：注入是叠加的，除了 `shouldBob`（模组启用时返回 `false`）以外没有覆盖任何方法。
 - **带 `ItemRenderType.ENTITY` 自定义 `IItemRenderer` 的物品**（3D 掉落模型）完全按原版渲染：Forge 钩子先于原版
-  2D 绘制执行，这些物品保持直立。完整版 ItemPhysic 用专门的 TConstruct 补丁把匠魂工具也放平，**本模组暂时没有**这个补丁。
+  2D 绘制执行，这些物品保持直立。**匠魂（Tinkers' Construct，含 GTNH 版）**掉落的工具也会像其他物品一样放平，
+  匠魂自带的掉落物渲染器也不再上下浮动；这个补丁只在装了匠魂时才会加载。
 - **被其它实体驮着的物品**（比如 Mo' Creatures 的蚂蚁）故意保持原版姿势，避免把卡片贴在怪物身上。
 - **水里/岩浆里的物品**仍按原版物理漂浮——本模组不改物理。
 - **非整格方块**（雪层、台阶等）没有做特殊偏移，卡片可能略微穿插；完整版有逐方块偏移。
@@ -77,7 +78,7 @@ Minecraft **1.7.10 / Forge** 的掉落物物理「轻量版」。
 - 燃烧 / 浮水 / 爆炸 / 不可摧毁 / 硫酸抗性 / 点燃物品列表，以及这些列表的 OreDictionary、流体支持和
   Thaumcraft / Et Futurum / HBM 默认内容
 - 拾取面板、投掷力度、消失计时、掉落音效
-- TConstruct 渲染补丁、Thaumcraft 基座、Mo' Creatures 蚂蚁这几个专门的特殊处理（见上）
+- Thaumcraft 基座、Mo' Creatures 蚂蚁这几个专门的特殊处理（见上）
 
 ## 调试 / 自测
 

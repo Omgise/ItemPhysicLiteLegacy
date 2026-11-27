@@ -7,12 +7,16 @@
  */
 package com.omgise.itemphysiclite.client;
 
+import java.lang.reflect.Method;
+import java.util.Map;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiIngameMenu;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
@@ -174,6 +178,80 @@ public final class SelfTest {
             world.spawnEntityInWorld(entity);
 
             LOG.info("SELFTEST: spawned {} at {}, {}, {}", stacks[i], x, GROUND_Y, z);
+        }
+
+        ItemStack tool = tinkersTool();
+        if (tool != null) {
+            // Tinkers' tools are dropped as FancyEntityItem on the server (Forge converts a plain EntityItem), so the
+            // realistic test is to spawn the converted entity directly.
+            spawnItem(world, this.baseX + 2.7D, GROUND_Y + 0.7D, this.baseZ + 0.5D - 3.5D, tool, true);
+            LOG.info("SELFTEST: spawned Tinkers tool (FancyEntityItem)");
+        }
+    }
+
+    private static void spawnItem(World world, double x, double y, double z, ItemStack stack, boolean fancy) {
+        EntityItem entity = null;
+        try {
+            if (fancy) {
+                Class<?> type = Class.forName("tconstruct.tools.entity.FancyEntityItem");
+                entity = (EntityItem) type
+                    .getConstructor(World.class, double.class, double.class, double.class, ItemStack.class)
+                    .newInstance(world, x, y, z, stack);
+            }
+        } catch (Throwable t) {
+            LOG.info("SELFTEST: FancyEntityItem unavailable ({})", t.toString());
+        }
+        if (entity == null) {
+            entity = new EntityItem(world, x, y, z, stack);
+        }
+        entity.motionX = 0.0D;
+        entity.motionY = 0.0D;
+        entity.motionZ = 0.0D;
+        world.spawnEntityInWorld(entity);
+        LOG.info("SELFTEST: spawned {} at {}, {}, {} (fancy={})", stack, x, y, z, fancy);
+    }
+
+    /** Builds an iron pickaxe through Tinkers' Construct, or {@code null} when Tinkers' is not installed. */
+    private static ItemStack tinkersTool() {
+        try {
+            Class<?> registryClass = Class.forName("tconstruct.library.TConstructRegistry");
+            Map<?, ?> materials = (Map<?, ?>) registryClass.getField("toolMaterials")
+                .get(null);
+            int materialId = -1;
+            for (Map.Entry<?, ?> entry : materials.entrySet()) {
+                Object material = entry.getValue();
+                String name = (String) material.getClass()
+                    .getField("materialName")
+                    .get(material);
+                if ("Iron".equals(name)) {
+                    materialId = (Integer) entry.getKey();
+                    break;
+                }
+            }
+            if (materialId < 0) {
+                return null;
+            }
+            Class<?> toolsClass = Class.forName("tconstruct.tools.TinkerTools");
+            Item head = (Item) toolsClass.getField("pickaxeHead")
+                .get(null);
+            Item rod = (Item) toolsClass.getField("toolRod")
+                .get(null);
+            Item binding = (Item) toolsClass.getField("binding")
+                .get(null);
+            Class<?> builderClass = Class.forName("tconstruct.library.crafting.ToolBuilder");
+            Object builder = builderClass.getField("instance")
+                .get(null);
+            Method build = builderClass
+                .getMethod("buildTool", ItemStack.class, ItemStack.class, ItemStack.class, String.class);
+            return (ItemStack) build.invoke(
+                builder,
+                new ItemStack(head, 1, materialId),
+                new ItemStack(rod, 1, materialId),
+                new ItemStack(binding, 1, materialId),
+                "Test Pickaxe");
+        } catch (Throwable t) {
+            LOG.info("SELFTEST: Tinkers tool unavailable ({})", t.toString());
+            return null;
         }
     }
 

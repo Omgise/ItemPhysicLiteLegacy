@@ -67,8 +67,10 @@ Same scene, same camera: wooden sword, stone block, potion, a stack of five arro
   into `RenderItem` keep working; the injections are additive, nothing is overwritten (except `shouldBob`, which
   returns `false` while the mod is enabled).
 - **Items with a custom `IItemRenderer` for `ItemRenderType.ENTITY`** (3D dropped models) are rendered exactly as
-  vanilla — the Forge hook runs before the vanilla 2D pass, so those items stay upright. The full ItemPhysic lays
-  Tinkers' Construct tools flat with a dedicated TConstruct patch; this mod does **not** include that patch (yet).
+  vanilla — the Forge hook runs before the vanilla 2D pass, so those items stay upright.
+- **Tinkers' Construct** (the GTNH fork and the original 1.7.10 version) is handled: dropped tools are laid flat like
+  any other item, and Tinkers' own dropped-tool renderer no longer bobs. The patch is only loaded when Tinkers'
+  Construct is installed.
 - **Items carried by another entity** (Mo' Creatures ants, item-carrying mobs) keep the vanilla pose on purpose, so a
   mob carrying an item does not get a card glued to its body.
 - **Items in water/lava** still float the vanilla way — this mod does not change physics.

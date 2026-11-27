@@ -5,9 +5,12 @@
   "refmap": "mixins.itemphysiclite.refmap.json",
   "target": "@env(DEFAULT)",
   "compatibilityLevel": "JAVA_8",
+  "plugin": "com.omgise.itemphysiclite.mixin.ItemPhysicMixinPlugin",
   "mixins": [],
   "client": [
-    "MixinRenderItem"
+    "MixinRenderItem",
+    "MixinForgeHooksClient",
+    "MixinFancyItemRender"
   ],
   "server": [],
   "injectors": {
