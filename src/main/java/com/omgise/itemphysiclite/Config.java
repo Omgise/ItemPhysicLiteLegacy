@@ -96,6 +96,21 @@ public final class Config {
                 enableFallSounds,
                 "Whether items play a sound when they hit the ground.");
 
+            fallSound = configuration.getString(
+                "itemDropSound",
+                "sound",
+                fallSound,
+                "Sound played when an item hits the ground (used when material-sensitive sounds are off).");
+
+            materialSensitiveFallSounds = configuration.getBoolean(
+                "enableMaterialSensitiveFallSounds",
+                "sound",
+                materialSensitiveFallSounds,
+                "Use the step sound of the block below the item instead of itemDropSound.");
+
+            fallSoundVolume = configuration
+                .getFloat("itemFallSoundVolume", "sound", fallSoundVolume, 0.0F, 64.0F, "Volume of the landing sound.");
+
             String[] vanilla = configuration.getStringList(
                 "vanillaRendered",
                 Configuration.CATEGORY_GENERAL,
