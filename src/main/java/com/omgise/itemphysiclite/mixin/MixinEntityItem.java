@@ -86,7 +86,17 @@ public abstract class MixinEntityItem {
             }
         }
 
-        item.playSound(sound, Config.fallSoundVolume, 0.9F + item.worldObj.rand.nextFloat() * 0.2F);
+        // Entity.playSound goes through World.playSoundAtEntity, which is a no-op on the client (RenderGlobal's
+        // implementation is empty) - the sound has to go through the 7-argument World.playSound to be audible
+        // client-side, which is also what makes the mod work on a client-only install.
+        item.worldObj.playSound(
+            item.posX,
+            item.posY,
+            item.posZ,
+            sound,
+            Config.fallSoundVolume,
+            0.9F + item.worldObj.rand.nextFloat() * 0.2F,
+            false);
         if (Boolean.getBoolean("itemphysiclite.debug")) {
             LogManager.getLogger("ItemPhysicLite/Lifecycle")
                 .info(
