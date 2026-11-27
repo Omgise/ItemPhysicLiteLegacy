@@ -36,8 +36,13 @@ import com.omgise.itemphysiclite.Config;
 @Mixin(EntityItem.class)
 public abstract class MixinEntityItem {
 
+    /** Ticks the item has been airborne in a row. A landing only counts after a real fall, not a one-tick flicker. */
     @Unique
-    private boolean itemphysiclite$playedFallSound;
+    private int itemphysiclite$airTicks;
+
+    /** Age of the last landing sound, used to keep bouncing items from spamming the sound engine. */
+    @Unique
+    private int itemphysiclite$lastSoundAge = -1000;
 
     /**
      * Vanilla reads {@code onGround} for the first time right before applying ground friction; play the sound there.
@@ -53,13 +58,21 @@ public abstract class MixinEntityItem {
         EntityItem item = (EntityItem) (Object) this;
 
         if (!item.onGround) {
-            this.itemphysiclite$playedFallSound = false;
+            ++this.itemphysiclite$airTicks;
             return;
         }
-        if (this.itemphysiclite$playedFallSound || !Config.enableFallSounds || !item.worldObj.isRemote) {
+
+        int airTicks = this.itemphysiclite$airTicks;
+        this.itemphysiclite$airTicks = 0;
+
+        if (airTicks < 3 || !Config.enableFallSounds || !item.worldObj.isRemote) {
             return;
         }
-        this.itemphysiclite$playedFallSound = true;
+        // Bouncing / jittering items touch the ground over and over; one sound per second is plenty.
+        if (item.age - this.itemphysiclite$lastSoundAge < 10) {
+            return;
+        }
+        this.itemphysiclite$lastSoundAge = item.age;
 
         String sound = Config.fallSound;
         if (Config.materialSensitiveFallSounds) {
@@ -73,10 +86,16 @@ public abstract class MixinEntityItem {
             }
         }
 
-        item.playSound(sound, Config.fallSoundVolume, 1.0F + item.worldObj.rand.nextFloat());
+        item.playSound(sound, Config.fallSoundVolume, 0.9F + item.worldObj.rand.nextFloat() * 0.2F);
         if (Boolean.getBoolean("itemphysiclite.debug")) {
             LogManager.getLogger("ItemPhysicLite/Lifecycle")
-                .info("fall sound {} for {}", sound, item.getEntityItem());
+                .info(
+                    "fall sound {} for {} (#{} y={} air={})",
+                    sound,
+                    item.getEntityItem(),
+                    item.getEntityId(),
+                    (float) item.posY,
+                    airTicks);
         }
     }
 

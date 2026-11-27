@@ -47,7 +47,7 @@ public final class Config {
     public static boolean materialSensitiveFallSounds = true;
 
     /** Volume of the landing sound. */
-    public static float fallSoundVolume = 0.4F;
+    public static float fallSoundVolume = 0.8F;
 
     /**
      * Items listed here (registry names such as {@code minecraft:ender_pearl}) are drawn by the vanilla renderer
