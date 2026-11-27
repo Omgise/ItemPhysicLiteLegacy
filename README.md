@@ -35,7 +35,7 @@ Minecraft **1.7.10** / Forge 的掉落物物理「轻量版」：被丢出去的
 ## 安装
 
 1. Minecraft 1.7.10 + Forge 10.13.4.1614
-2. 把 `itemphysiclite-v1.0.0.jar` 丢进 `mods/`
+2. 下载 [Releases](https://github.com/Omgise/ItemPhysicLiteLegacy/releases) 里的 `itemphysiclite-v1.0.0.jar`，丢进 `mods/`
 3. 进游戏即可。**服务器不用装**（装了也不会做事）
 
 ## 配置
