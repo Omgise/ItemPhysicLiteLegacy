@@ -15,7 +15,7 @@ import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 
-/** Server side: the mod is purely visual, so there is nothing to do besides reading the config. */
+/** Server side: only the config and the despawn timer (rendering/pickup are client-side). */
 public class CommonProxy {
 
     public void preInit(FMLPreInitializationEvent event) {
@@ -23,7 +23,7 @@ public class CommonProxy {
         if (Boolean.getBoolean("itemphysiclite.selftest.vanilla")) {
             Config.enabled = false;
         }
-        ItemPhysicLiteLegacy.LOG.info("ItemPhysic Lite Legacy {} (client-side visual only)", Tags.VERSION);
+        ItemPhysicLiteLegacy.LOG.info("ItemPhysic Lite Legacy {} (dropped-item pose + lifecycle)", Tags.VERSION);
     }
 
     public void init(FMLInitializationEvent event) {}

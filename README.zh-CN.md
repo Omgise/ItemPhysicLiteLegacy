@@ -7,10 +7,11 @@ Minecraft **1.7.10 / Forge** 的掉落物物理「轻量版」。
 被丢到地上的物品会**平躺**下来、飞行途中**翻滚**、落地后**静止**，不再像原版那样竖着悬浮、上下浮动。
 姿势和原版 ItemPhysic 一致，这个模组只是把「渲染以外的部分」全部留下不做。
 
-> 思路和 CreativeMD 的 [ItemPhysic Lite](https://modrinth.com/mod/itemphysic-lite) 一致：**只改掉落物姿势，绝不碰服务端物品实体**。
+> 思路和 CreativeMD 的 [ItemPhysic Lite](https://modrinth.com/mod/itemphysic-lite) 一致：核心是**掉落物姿势**，
+> 外加两个小的物品生命周期开关（落地音效、可配置的消失计时）。
 > 完整版 [ItemPhysic](https://modrinth.com/mod/itemphysic)（1.7.10 移植版：
 > [ItemPhysic Legacy Unofficial](https://github.com/kotmatross28729/ItemPhysic-Legacy-Unofficial)）还会做燃烧/浮水列表、
-> 拾取面板、自定义投掷、掉落音效，以及这些功能配套的其它模组兼容——这里**都没有**。
+> 拾取面板、自定义投掷——这些**都没有**。
 
 | 原版 | ItemPhysic Lite Legacy |
 |---|---|
@@ -27,24 +28,28 @@ Minecraft **1.7.10 / Forge** 的掉落物物理「轻量版」。
 - **3D 方块物品**：保持直立、落在地面上，并跟随物品的 yaw / 翻滚
 - **原版渲染原封不动**：姿势是注入进 `RenderItem` 的，所以贴图集绑定、物品染色、附魔光效、多 pass 物品、
   方块物品缩放、Forge `IItemRenderer` 钩子全都照常工作
+- **落地音效**：物品落地时播放所踩方块的脚步声（可配置）
+- **可配置的消失计时**：不再是原版固定的 6000 tick（可改、可关）
+- **匠魂（Tinkers' Construct）**：掉落的工具也会放平（GTNH 版和原版 1.7.10 版都适用）
 
 ## 刻意不做的事
 
 | | ItemPhysic（完整版 / Legacy Unofficial） | 本模组 |
 |---|---|---|
 | 物品平躺 / 翻滚 | ✅ | ✅ |
+| 落地音效、消失计时 | ✅ | ✅ |
 | 液体中漂浮 / 下沉、燃烧、爆炸抗性、物品列表、硫酸抗性 | ✅ | ❌ 保持原版行为 |
-| 拾取面板、自定义投掷、消失计时、掉落音效 | ✅ | ❌ 保持原版行为 |
-| 服务端参与 | ✅ | ❌ 纯客户端 |
+| 拾取面板、自定义投掷 | ✅ | ❌ 不做 |
+| 服务端参与 | ✅ | 只有消失计时需要 |
 | 运行时依赖 | UniMixins / CreativeCore | **UniMixins** |
-| 实现方式 | Mixin + coremod | 一个客户端 `RenderItem` mixin |
+| 实现方式 | Mixin + coremod | 注入 `RenderItem`、`ForgeHooksClient`、`EntityItem` 的 mixin |
 
 ## 安装
 
 1. Minecraft 1.7.10 + Forge 10.13.4.1614
 2. `mods/` 里要有 **UniMixins**——本模组把它声明为必需依赖
-3. 从 [Releases](https://github.com/Omgise/ItemPhysicLiteLegacy/releases) 下载 `itemphysiclite-v1.1.0.jar`，丢进 `mods/`
-4. 完成。**服务器不需要装**（装了也无害——mixin 只在客户端生效）
+3. 从 [Releases](https://github.com/Omgise/ItemPhysicLiteLegacy/releases) 下载 `itemphysiclite-v1.2.0.jar`，丢进 `mods/`
+4. 完成。服务器只有在想让消失计时也在服务端生效时才需要装；视觉部分全是客户端
 
 ## 配置
 
@@ -54,6 +59,12 @@ Minecraft **1.7.10 / Forge** 的掉落物物理「轻量版」。
 |---|---|---|
 | `enabled` | `true` | 关掉即恢复原版姿势，方便对比与排查 |
 | `rotationSpeed` | `1.0` | 翻滚动画的速度倍率；`0` 表示完全不翻滚 |
+| `enableItemDespawn` | `true` | 是否允许物品消失 |
+| `despawn` | `6000` | 物品消失所需的 tick 数（原版 6000） |
+| `enableDropSounds` | `true` | 落地时是否播放音效 |
+| `enableMaterialSensitiveFallSounds` | `true` | 用脚下方块的脚步声代替 `itemDropSound` |
+| `itemDropSound` | `step.cloth` | 兜底的落地音效 |
+| `itemFallSoundVolume` | `0.4` | 落地音效音量 |
 | `vanillaRendered` | 空 | 物品注册名列表（如 `minecraft:ender_pearl`），列表内的物品保持原版姿势 |
 
 ## 兼容性
@@ -66,18 +77,19 @@ Minecraft **1.7.10 / Forge** 的掉落物物理「轻量版」。
 - **被其它实体驮着的物品**（比如 Mo' Creatures 的蚂蚁）故意保持原版姿势，避免把卡片贴在怪物身上。
 - **水里/岩浆里的物品**仍按原版物理漂浮——本模组不改物理。
 - **非整格方块**（雪层、台阶等）没有做特殊偏移，卡片可能略微穿插；完整版有逐方块偏移。
-- **Thaumcraft 基座**同样没有特殊处理。
-- 已在游戏内与 Beddium（`-j8`）、UniMixins 一起实测过。
+- **展示用的物品**（神秘时代基座、展示方块等）保持原版直立卡片：平躺姿势只对「在移动」或「已落地」的物品生效，
+  和 ItemPhysic 用的是同一条规则。
+- 已在游戏内与 Beddium（`-j8`）、UniMixins 一起实测过（匠魂兼容另外用 Tinkers' Construct 1.15.2-GTNH 实测）。
 
 ## 与 ItemPhysic Legacy Unofficial 的差异
 
-保留：掉落物的姿势与姿势动画。
+保留：掉落物的姿势与姿势动画、落地音效、消失计时、匠魂工具的平躺处理。
 
-刻意不做（它们都不属于渲染）：
+刻意不做：
 
 - 燃烧 / 浮水 / 爆炸 / 不可摧毁 / 硫酸抗性 / 点燃物品列表，以及这些列表的 OreDictionary、流体支持和
   Thaumcraft / Et Futurum / HBM 默认内容
-- 拾取面板、投掷力度、消失计时、掉落音效
+- 拾取面板、投掷力度
 - Thaumcraft 基座、Mo' Creatures 蚂蚁这几个专门的特殊处理（见上）
 
 ## 调试 / 自测
@@ -101,7 +113,7 @@ set JAVA_HOME=C:\Java\zulu-25
 gradlew.bat build
 ```
 
-产物为 `build/libs/itemphysiclite-<git tag>.jar`（版本号取自 git tag，所以打包前先 `git tag v1.1.0`）。
+产物为 `build/libs/itemphysiclite-<git tag>.jar`（版本号取自 git tag，所以打包前先 `git tag v1.2.0`）。
 
 ## 许可
 

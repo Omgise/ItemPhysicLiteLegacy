@@ -17,10 +17,11 @@ import net.minecraft.item.ItemStack;
 import net.minecraftforge.common.config.Configuration;
 
 /**
- * Handful of knobs, stored in {@code config/itemphysiclite.cfg}.
+ * Configuration, stored in {@code config/itemphysiclite.cfg}.
  *
  * <p>
- * The point of this mod is that there is almost nothing to configure, so the file stays deliberately small.
+ * The option names follow ItemPhysic-Legacy-Unofficial where the feature exists there, so an existing config from the
+ * full mod can be understood without renaming anything.
  */
 public final class Config {
 
@@ -29,6 +30,24 @@ public final class Config {
 
     /** Multiplier for the spin / tumble animation. {@code 0} freezes items in their resting pose. */
     public static float rotationSpeed = 1.0F;
+
+    /** Whether dropped items disappear after {@link #despawnTicks}. */
+    public static boolean enableItemDespawn = true;
+
+    /** Ticks an item lives before despawning (vanilla: 6000). */
+    public static int despawnTicks = 6000;
+
+    /** Whether items play a sound when they land. */
+    public static boolean enableFallSounds = true;
+
+    /** Fallback sound when material detection is off or the block below is air. */
+    public static String fallSound = "step.cloth";
+
+    /** Use the step sound of the block below the item instead of {@link #fallSound}. */
+    public static boolean materialSensitiveFallSounds = true;
+
+    /** Volume of the landing sound. */
+    public static float fallSoundVolume = 0.4F;
 
     /**
      * Items listed here (registry names such as {@code minecraft:ender_pearl}) are drawn by the vanilla renderer
@@ -56,6 +75,26 @@ public final class Config {
                 0.0F,
                 5.0F,
                 "Multiplier for the spin/tumble animation. 0 = items never move, 1 = default.");
+
+            enableItemDespawn = configuration.getBoolean(
+                "enableItemDespawn",
+                Configuration.CATEGORY_GENERAL,
+                enableItemDespawn,
+                "Whether items despawn after a while.");
+
+            despawnTicks = configuration.getInt(
+                "despawn",
+                Configuration.CATEGORY_GENERAL,
+                despawnTicks,
+                0,
+                Integer.MAX_VALUE,
+                "Number of ticks an item takes to despawn (only used when enableItemDespawn is true).");
+
+            enableFallSounds = configuration.getBoolean(
+                "enableDropSounds",
+                "sound",
+                enableFallSounds,
+                "Whether items play a sound when they hit the ground.");
 
             String[] vanilla = configuration.getStringList(
                 "vanillaRendered",

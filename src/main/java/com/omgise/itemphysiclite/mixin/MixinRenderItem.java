@@ -103,8 +103,12 @@ public abstract class MixinRenderItem extends Render {
             return;
         }
         GL11.glRotatef(-vanillaSpin(item, partialTicks), 0.0F, 1.0F, 0.0F);
-        GL11.glRotatef(item.rotationYaw, 0.0F, 1.0F, 0.0F);
-        GL11.glRotatef(item.rotationPitch, 1.0F, 0.0F, 0.0F);
+        // Same rule as ItemPhysic: only moving or grounded items get the pose, so items displayed on pedestals
+        // (static, not on the ground) keep their vanilla orientation instead of lying down.
+        if (item.prevPosY != item.posY || item.onGround) {
+            GL11.glRotatef(item.rotationYaw, 0.0F, 1.0F, 0.0F);
+            GL11.glRotatef(item.rotationPitch, 1.0F, 0.0F, 0.0F);
+        }
     }
 
     /**
@@ -142,10 +146,14 @@ public abstract class MixinRenderItem extends Render {
             return;
         }
         GL11.glRotatef(-vanillaSpin(item, partialTicks), 0.0F, 1.0F, 0.0F);
-        GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F);
-        GL11.glRotatef(item.rotationYaw, 0.0F, 0.0F, 1.0F);
-        ClientPhysic.applyRotations(item);
-        GL11.glRotatef(item.rotationPitch, 1.0F, 0.0F, 0.0F);
+        // Same rule as ItemPhysic: only moving or grounded items get the flat pose. Static items that are not on the
+        // ground (Thaumcraft pedestals, display blocks, ...) keep the vanilla upright card instead of lying down.
+        if (item.prevPosY != item.posY || item.onGround) {
+            GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F);
+            GL11.glRotatef(item.rotationYaw, 0.0F, 0.0F, 1.0F);
+            ClientPhysic.applyRotations(item);
+            GL11.glRotatef(item.rotationPitch, 1.0F, 0.0F, 0.0F);
+        }
     }
 
     /** 2D items, fast graphics: same pose, but the vanilla billboard angle has to be cancelled instead. */
@@ -163,9 +171,11 @@ public abstract class MixinRenderItem extends Render {
             return;
         }
         GL11.glRotatef(-(180.0F - this.renderManager.playerViewY), 0.0F, 1.0F, 0.0F);
-        GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F);
-        GL11.glRotatef(item.rotationYaw, 0.0F, 0.0F, 1.0F);
-        ClientPhysic.applyRotations(item);
-        GL11.glRotatef(item.rotationPitch, 1.0F, 0.0F, 0.0F);
+        if (item.prevPosY != item.posY || item.onGround) {
+            GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F);
+            GL11.glRotatef(item.rotationYaw, 0.0F, 0.0F, 1.0F);
+            ClientPhysic.applyRotations(item);
+            GL11.glRotatef(item.rotationPitch, 1.0F, 0.0F, 0.0F);
+        }
     }
 }

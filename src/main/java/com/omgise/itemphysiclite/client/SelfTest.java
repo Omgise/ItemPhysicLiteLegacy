@@ -86,7 +86,7 @@ public final class SelfTest {
                 WorldSettings.GameType.CREATIVE,
                 false,
                 false,
-                WorldType.FLAT);
+                WorldType.FLAT).enableCommands();
             LOG.info("SELFTEST: launching superflat test world");
             minecraft.launchIntegratedServer("ItemPhysicLiteSelfTest", "ItemPhysicLiteSelfTest", settings);
             return;
@@ -168,7 +168,7 @@ public final class SelfTest {
             int column = i % columns;
             int row = i / columns;
             double x = this.baseX + 0.5D + (column - (columns - 1) / 2.0D) * 1.8D;
-            double z = this.baseZ + 0.5D - 3.5D - row * 2.8D;
+            double z = this.baseZ + 0.5D - ("panel".equals(scene()) ? 2.2D : 3.5D) - row * 2.8D;
 
             // Spawn a bit above the floor and far enough apart that collisions do not shove the test items around.
             EntityItem entity = new EntityItem(world, x, GROUND_Y + 0.7D, z, stacks[i]);
@@ -178,6 +178,20 @@ public final class SelfTest {
             world.spawnEntityInWorld(entity);
 
             LOG.info("SELFTEST: spawned {} at {}, {}, {}", stacks[i], x, GROUND_Y, z);
+        }
+
+        if (Boolean.getBoolean("itemphysiclite.selftest.despawn")) {
+            for (int i = 0; i < 2; ++i) {
+                double x = this.baseX + 0.5D - 2.2D + i * 0.6D;
+                double z = this.baseZ + 0.5D - 3.5D;
+                minecraft.thePlayer.sendChatMessage(
+                    String.format(
+                        "/summon Item %.2f %.2f %.2f {Item:{id:\"minecraft:diamond\",Count:1b}}",
+                        x,
+                        GROUND_Y + 0.7D,
+                        z));
+            }
+            LOG.info("SELFTEST: summoned 2 server-side diamonds for the despawn test");
         }
 
         ItemStack tool = tinkersTool();
@@ -277,6 +291,9 @@ public final class SelfTest {
         }
         if ("arrows".equals(scene)) {
             return new ItemStack[] { new ItemStack(Items.arrow, 5) };
+        }
+        if ("panel".equals(scene)) {
+            return new ItemStack[] { new ItemStack(Items.diamond) };
         }
         if ("diamond".equals(scene)) {
             return new ItemStack[] { new ItemStack(Items.diamond) };
