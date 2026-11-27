@@ -72,6 +72,16 @@ Same scene, same camera: wooden sword, stone block, potion, a stack of five arro
 | `itemFallSoundVolume` | `0.4` | Volume of the landing sound |
 | `vanillaRendered` | empty | Item registry names (e.g. `minecraft:ender_pearl`) that should keep the vanilla pose |
 
+### Config upgrades
+
+`config/itemphysiclite.cfg` carries an internal `configVersion`. When a new version of the mod starts with an older
+file, it is migrated automatically:
+
+- options that no longer exist are removed,
+- options added by the new version are written with their defaults,
+- a default that changed in a way returning players would notice (e.g. the landing sound volume) is only adjusted when
+  the stored value is still the old default - values you picked yourself are kept.
+
 ## Compatibility
 
 - The mod is a **client-only mixin into `net.minecraft.client.renderer.entity.RenderItem`**. Other mods that inject

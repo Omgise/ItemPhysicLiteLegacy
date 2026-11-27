@@ -67,6 +67,15 @@ Minecraft **1.7.10 / Forge** 的掉落物物理「轻量版」。
 | `itemFallSoundVolume` | `0.4` | 落地音效音量 |
 | `vanillaRendered` | 空 | 物品注册名列表（如 `minecraft:ender_pearl`），列表内的物品保持原版姿势 |
 
+### 配置升级
+
+`config/itemphysiclite.cfg` 里带一个内部字段 `configVersion`。新版本模组读到旧配置文件时会自动迁移：
+
+- 已经不存在的选项会被删掉；
+- 新版本新增的选项会按默认值写入；
+- 如果某个默认值变了（比如落地音量开发过程中在 0.4 / 0.8 之间来回调过），只有在文件里仍是旧默认值时才跟着改，
+  你自己手工改过的值会保留。
+
 ## 兼容性
 
 - 本模组是**只作用于客户端的 `net.minecraft.client.renderer.entity.RenderItem` mixin**。其它注入 `RenderItem`

@@ -14,7 +14,9 @@ import java.util.Set;
 
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.common.config.ConfigCategory;
 import net.minecraftforge.common.config.Configuration;
+import net.minecraftforge.common.config.Property;
 
 /**
  * Configuration, stored in {@code config/itemphysiclite.cfg}.
@@ -22,8 +24,20 @@ import net.minecraftforge.common.config.Configuration;
  * <p>
  * The option names follow ItemPhysic-Legacy-Unofficial where the feature exists there, so an existing config from the
  * full mod can be understood without renaming anything.
+ *
+ * <p>
+ * The file carries an internal {@code configVersion}. When the mod is updated, {@link #migrate(Configuration, int)}
+ * brings older files up to date: obsolete options are removed, options added by newer versions are written with their
+ * defaults, and a default that changed in a way that would surprise returning players (the landing sound volume) is
+ * only adjusted when the stored value is still the old default - values the player picked on purpose are kept.
  */
 public final class Config {
+
+    /** Incremented whenever the options change in a way that needs a migration. */
+    private static final int CONFIG_VERSION = 2;
+
+    /** Sound category name, kept out of the method bodies so the migration can address it too. */
+    private static final String CATEGORY_SOUND = "sound";
 
     /** Master switch. */
     public static boolean enabled = true;
@@ -46,8 +60,11 @@ public final class Config {
     /** Use the step sound of the block below the item instead of {@link #fallSound}. */
     public static boolean materialSensitiveFallSounds = true;
 
+    /** Default volume of the landing sound; also used by the migration for files that kept the old 0.8 default. */
+    private static final float DEFAULT_FALL_SOUND_VOLUME = 0.4F;
+
     /** Volume of the landing sound. */
-    public static float fallSoundVolume = 0.4F;
+    public static float fallSoundVolume = DEFAULT_FALL_SOUND_VOLUME;
 
     /**
      * Items listed here (registry names such as {@code minecraft:ender_pearl}) are drawn by the vanilla renderer
@@ -61,6 +78,14 @@ public final class Config {
         Configuration configuration = new Configuration(file);
         try {
             configuration.load();
+
+            int storedVersion = configuration.getInt(
+                "configVersion",
+                Configuration.CATEGORY_GENERAL,
+                0,
+                0,
+                Integer.MAX_VALUE,
+                "Internal: version of the options this file was written by. Do not edit.");
 
             enabled = configuration.getBoolean(
                 "enabled",
@@ -92,24 +117,29 @@ public final class Config {
 
             enableFallSounds = configuration.getBoolean(
                 "enableDropSounds",
-                "sound",
+                CATEGORY_SOUND,
                 enableFallSounds,
                 "Whether items play a sound when they hit the ground.");
 
             fallSound = configuration.getString(
                 "itemDropSound",
-                "sound",
+                CATEGORY_SOUND,
                 fallSound,
                 "Sound played when an item hits the ground (used when material-sensitive sounds are off).");
 
             materialSensitiveFallSounds = configuration.getBoolean(
                 "enableMaterialSensitiveFallSounds",
-                "sound",
+                CATEGORY_SOUND,
                 materialSensitiveFallSounds,
                 "Use the step sound of the block below the item instead of itemDropSound.");
 
-            fallSoundVolume = configuration
-                .getFloat("itemFallSoundVolume", "sound", fallSoundVolume, 0.0F, 64.0F, "Volume of the landing sound.");
+            fallSoundVolume = configuration.getFloat(
+                "itemFallSoundVolume",
+                CATEGORY_SOUND,
+                fallSoundVolume,
+                0.0F,
+                64.0F,
+                "Volume of the landing sound.");
 
             String[] vanilla = configuration.getStringList(
                 "vanillaRendered",
@@ -119,6 +149,10 @@ public final class Config {
             VANILLA_RENDERED.clear();
             VANILLA_RENDERED.addAll(Arrays.asList(vanilla));
 
+            if (storedVersion < CONFIG_VERSION) {
+                migrate(configuration, storedVersion);
+            }
+
             if (configuration.hasChanged()) {
                 configuration.save();
             }
@@ -126,6 +160,35 @@ public final class Config {
             if (configuration.hasChanged()) {
                 configuration.save();
             }
+        }
+    }
+
+    /** Brings a config written by an older version up to {@link #CONFIG_VERSION}. */
+    private static void migrate(Configuration configuration, int from) {
+        ConfigCategory general = configuration.getCategory(Configuration.CATEGORY_GENERAL);
+        ConfigCategory sound = configuration.getCategory(CATEGORY_SOUND);
+
+        if (from < 2) {
+            // v1.2.0 briefly shipped 0.8 as the default volume; files that never touched the option should end up
+            // with the current default instead of the loud value.
+            if (sound != null) {
+                Property volume = sound.get("itemFallSoundVolume");
+                // Float -> double conversion makes 0.8f read back as 0.800000011920929, so compare with a tolerance.
+                if (volume != null && Math.abs(volume.getDouble() - 0.8D) < 0.001D) {
+                    volume.set(String.valueOf(DEFAULT_FALL_SOUND_VOLUME));
+                }
+            }
+
+            // Options of features that were dropped again (pickup panel / scripted throwing).
+            for (String removed : new String[] { "showPickupTooltip", "customThrow", "showPowerText",
+                "throwPowerTickCoefficient", "throwPowerMax" }) {
+                general.remove(removed);
+            }
+        }
+
+        Property version = general.get("configVersion");
+        if (version != null) {
+            version.set(CONFIG_VERSION);
         }
     }
 
