@@ -17,6 +17,7 @@ import net.minecraftforge.client.ForgeHooksClient;
 import net.minecraftforge.client.IItemRenderer;
 import net.minecraftforge.client.MinecraftForgeClient;
 
+import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -46,6 +47,9 @@ public abstract class MixinForgeHooksClient {
         if (!TinkersCompat.isFlexibleToolRenderer(renderer)) {
             return;
         }
+        // The caller already translated by (x, y + bob, z); drop the bob so the tool rests on the ground. The
+        // caller's own shouldBob() cannot be relied on (Tinkers' renderer is a separate class).
+        GL11.glTranslatef(0.0F, -bobing, 0.0F);
         TinkersCompat.renderFlat(entity, renderer, item);
         cir.setReturnValue(Boolean.TRUE);
     }
