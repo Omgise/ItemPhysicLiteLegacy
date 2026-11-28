@@ -46,7 +46,7 @@ public final class Config {
     public static float rotationSpeed = 1.0F;
 
     /** Extra height (blocks) of Avaritia Expanded's burst above the dropped item; 0.15 is what that mod uses. */
-    public static float immortalBurstHeight = 0.15F;
+    public static float immortalBurstHeight = 0.0F;
 
     /** Lay Avaritia Expanded's immortal-drop burst flat together with the item. */
     public static boolean flatImmortalDrops = true;
@@ -116,7 +116,7 @@ public final class Config {
                 immortalBurstHeight,
                 -1.0F,
                 1.0F,
-                "Height (in blocks) of Avaritia Expanded's immortal-drop burst above the item. 0.15 is what that mod uses; 0 puts the star exactly at the item's position.");
+                "Height (in blocks) of Avaritia Expanded's immortal-drop burst above the item. 0 puts the star at the item's position (default); 0.15 matches that mod's own height.");
 
             flatImmortalDrops = configuration.getBoolean(
                 "flatImmortalDrops",

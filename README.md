@@ -74,7 +74,7 @@ Same scene, same camera: wooden sword, stone block, potion, a stack of five arro
 | `itemFallSoundVolume` | `0.4` | Volume of the landing sound |
 | `flatCustomEntityRenderers` | `true` | Lay the models of mod-provided 3D dropped-item renderers flat too |
 | `flatImmortalDrops` | `true` | Handle Avaritia Expanded's immortal-drop burst (cancel its bobbing) |
-| `immortalBurstHeight` | `0.15` | Height of that burst above the item; `0.15` matches the mod, try `0` if it looks high |
+| `immortalBurstHeight` | `0` | Height of that burst above the item; `0` = at the item, `0.15` = the mod's own height |
 | `vanillaRendered` | empty | Item registry names (e.g. `minecraft:ender_pearl`) that should keep the vanilla pose |
 
 ### Config upgrades
