@@ -45,6 +45,9 @@ public final class Config {
     /** Multiplier for the spin / tumble animation. {@code 0} freezes items in their resting pose. */
     public static float rotationSpeed = 1.0F;
 
+    /** Lay the models of mod-provided 3D dropped-item renderers flat too (Avaritia, ...). */
+    public static boolean flatCustomEntityRenderers = true;
+
     /** Whether dropped items disappear after {@link #despawnTicks}. */
     public static boolean enableItemDespawn = true;
 
@@ -100,6 +103,12 @@ public final class Config {
                 0.0F,
                 5.0F,
                 "Multiplier for the spin/tumble animation. 0 = items never move, 1 = default.");
+
+            flatCustomEntityRenderers = configuration.getBoolean(
+                "flatCustomEntityRenderers",
+                Configuration.CATEGORY_GENERAL,
+                flatCustomEntityRenderers,
+                "Lay the models of mod-provided 3D dropped-item renderers (Avaritia, ...) flat like normal items.");
 
             enableItemDespawn = configuration.getBoolean(
                 "enableItemDespawn",

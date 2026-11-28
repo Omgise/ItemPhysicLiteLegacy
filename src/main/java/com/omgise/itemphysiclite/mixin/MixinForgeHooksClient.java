@@ -24,14 +24,16 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.omgise.itemphysiclite.Config;
+import com.omgise.itemphysiclite.client.ClientPhysic;
 import com.omgise.itemphysiclite.client.TinkersCompat;
 
 /**
- * Takes over the Forge custom-item-renderer hook for Tinkers' Construct tools so they lie flat on the ground.
+ * Takes over the Forge custom-item-renderer hook.
  *
  * <p>
- * The hook is called by both vanilla's {@code RenderItem} and Tinkers' {@code FancyItemRender}, which is where the
- * tools actually get drawn. The mixin is gated by {@code ItemPhysicMixinPlugin} (no Tinkers' Construct = not applied).
+ * Tinkers' Construct tools are drawn by hand (their renderer is a full copy of {@code RenderItem} and needs its own
+ * scale). Every other mod that ships a 3D dropped-item model (Avaritia's cosmic items, ...) keeps using the vanilla
+ * hook, but gets the lite pose applied in front of it so the model lies flat and tumbles like the 2D items do.
  */
 @Mixin(value = ForgeHooksClient.class, remap = false)
 public abstract class MixinForgeHooksClient {
@@ -52,5 +54,34 @@ public abstract class MixinForgeHooksClient {
         GL11.glTranslatef(0.0F, -bobing, 0.0F);
         TinkersCompat.renderFlat(entity, renderer, item);
         cir.setReturnValue(Boolean.TRUE);
+    }
+
+    /**
+     * Lays the model of any other custom dropped-item renderer flat. The vanilla hook keeps doing the actual drawing
+     * (atlas binding, scale, helper translations), we only prepend the pose, so mods that expect the vanilla matrix
+     * keep working.
+     */
+    @Inject(method = "renderEntityItem", at = @At("HEAD"), remap = false)
+    private static void itemphysiclite$flatCustomRenderer(EntityItem entity, ItemStack item, float bobing,
+        float rotation, Random random, TextureManager engine, RenderBlocks renderBlocks, int count,
+        CallbackInfoReturnable<Boolean> cir) {
+        if (!Config.enabled || !Config.flatCustomEntityRenderers
+            || entity == null
+            || item == null
+            || item.getItem() == null) {
+            return;
+        }
+        if (Config.isRenderedVanilla(item)) {
+            return;
+        }
+        IItemRenderer renderer = MinecraftForgeClient.getItemRenderer(item, IItemRenderer.ItemRenderType.ENTITY);
+        if (renderer == null || TinkersCompat.isFlexibleToolRenderer(renderer)) {
+            return;
+        }
+        // Items that are displayed (static, not on the ground) keep the vanilla orientation, same rule as the 2D pose.
+        if (!(entity.prevPosY != entity.posY || entity.onGround)) {
+            return;
+        }
+        ClientPhysic.applyFlatPose(entity);
     }
 }

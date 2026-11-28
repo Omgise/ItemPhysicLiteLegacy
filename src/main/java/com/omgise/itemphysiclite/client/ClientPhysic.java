@@ -43,4 +43,18 @@ public final class ClientPhysic {
         }
         item.rotationPitch += (float) step;
     }
+
+    /**
+     * Applies the lite pose (lay flat, entity yaw, tumble) to the current matrix.
+     *
+     * <p>
+     * Used by the custom-renderer path, where the vanilla age-based rotation has already been zeroed by the mixin, so
+     * only the flat pose has to be prepended. Mirrors the 2D branch of {@code MixinRenderItem}.
+     */
+    public static void applyFlatPose(EntityItem item) {
+        org.lwjgl.opengl.GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F);
+        org.lwjgl.opengl.GL11.glRotatef(item.rotationYaw, 0.0F, 0.0F, 1.0F);
+        applyRotations(item);
+        org.lwjgl.opengl.GL11.glRotatef(item.rotationPitch, 1.0F, 0.0F, 0.0F);
+    }
 }

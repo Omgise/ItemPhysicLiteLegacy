@@ -269,8 +269,41 @@ public final class SelfTest {
         }
     }
 
+    private static net.minecraft.item.Item avaritiaItem(String name) {
+        net.minecraft.item.Item item = (net.minecraft.item.Item) net.minecraft.item.Item.itemRegistry
+            .getObject("Avaritia:" + name);
+        if (item == null) {
+            item = (net.minecraft.item.Item) net.minecraft.item.Item.itemRegistry.getObject("avaritia:" + name);
+        }
+        if (item == null) {
+            item = (net.minecraft.item.Item) net.minecraft.item.Item.itemRegistry.getObject(name);
+        }
+        if (item == null) {
+            StringBuilder keys = new StringBuilder();
+            for (Object key : net.minecraft.item.Item.itemRegistry.getKeys()) {
+                String k = String.valueOf(key);
+                if (k.toLowerCase()
+                    .contains("infinity")
+                    || k.toLowerCase()
+                        .contains("skullfire")) {
+                    keys.append(k)
+                        .append(", ");
+                }
+            }
+            LOG.info("SELFTEST: matching registry keys: {}", keys);
+            throw new IllegalStateException("missing Avaritia item: " + name);
+        }
+        return item;
+    }
+
     private static ItemStack[] sceneStacks() {
         String scene = scene();
+
+        if ("avaritia".equals(scene)) {
+            return new ItemStack[] { new ItemStack(avaritiaItem("Infinity_Sword")),
+                new ItemStack(avaritiaItem("Infinity_Pickaxe")), new ItemStack(avaritiaItem("Infinity_Bow")),
+                new ItemStack(net.minecraft.init.Items.diamond) };
+        }
 
         if ("stone".equals(scene)) {
             return new ItemStack[] { new ItemStack(Blocks.stone) };
