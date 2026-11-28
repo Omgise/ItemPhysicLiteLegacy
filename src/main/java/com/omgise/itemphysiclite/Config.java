@@ -8,8 +8,10 @@
 package com.omgise.itemphysiclite;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import net.minecraft.item.Item;
@@ -34,7 +36,7 @@ import net.minecraftforge.common.config.Property;
 public final class Config {
 
     /** Incremented whenever the options change in a way that needs a migration. */
-    private static final int CONFIG_VERSION = 2;
+    private static final int CONFIG_VERSION = 6;
 
     /** Sound category name, kept out of the method bodies so the migration can address it too. */
     private static final String CATEGORY_SOUND = "sound";
@@ -235,6 +237,27 @@ public final class Config {
         if (from < 5) {
             // The old boolean flattened every mod-provided 3D dropped model; it is replaced by an explicit list.
             general.remove("flatCustomEntityRenderers");
+        }
+
+        if (from < 6) {
+            // v1.8.5 added Thaumcraft's wand/staff to the default list, but Forge never rewrites an existing list, so
+            // every config written before that kept the Avaritia-only defaults. Append the new entries without
+            // touching anything the player added or removed.
+            Property flat = general.get("flatRendererItems");
+            if (flat != null) {
+                List<String> values = new ArrayList<String>(Arrays.asList(flat.getStringList()));
+                boolean changed = false;
+                for (String required : new String[] { "Thaumcraft:WandCasting" }) {
+                    if (!values.contains(required)) {
+                        values.add(required);
+                        changed = true;
+                    }
+                }
+                if (changed) {
+                    flat.set(values.toArray(new String[0]));
+                    FLAT_RENDERER_ITEMS.addAll(values);
+                }
+            }
         }
 
         Property version = general.get("configVersion");
