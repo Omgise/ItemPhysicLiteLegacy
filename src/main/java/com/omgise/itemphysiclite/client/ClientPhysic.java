@@ -45,38 +45,16 @@ public final class ClientPhysic {
     }
 
     /**
-     * Translation that puts the centre of vanilla's 2D card on the entity.
+     * Cancels the offset vanilla applies to a dropped 2D card.
      *
      * <p>
-     * Vanilla draws the card quad spanning 0..1 and afterwards translates by (-0.5, -0.25, z); that centring happens
-     * outside the flat rotation, so after laying the card down its centre ends up offset from the entity (and from the
-     * drop shadow). This emits the compensating translation in the rotated frame.
+     * {@code RenderItem.renderDroppedItem} draws a 0..1 quad and then translates by {@code (-0.5, -0.25, ...)}; that
+     * runs inside the matrix our flat rotation already changed, so the {@code -0.25} no longer lifts the card but
+     * moves it sideways - which is exactly why the card's centre stopped following the drop shadow. Removing the
+     * {@code 0.25} again in the same (card) frame puts the centre back on the entity.
      */
     public static void applyCardCentreOffset(EntityItem item) {
-        double yaw = -Math.toRadians(item.rotationYaw);
-        double pitch = -Math.toRadians(item.rotationPitch);
-
-        double x = 0.5D;
-        double y = 0.25D;
-        double z = 0.0D;
-
-        // Rx(-90): (x, z, -y)
-        double x1 = x;
-        double y1 = z;
-        double z1 = -y;
-        // Rz(-yaw)
-        double cy = Math.cos(yaw);
-        double sy = Math.sin(yaw);
-        double x2 = x1 * cy - y1 * sy;
-        double y2 = x1 * sy + y1 * cy;
-        double z2 = z1;
-        // Rx(-pitch)
-        double cp = Math.cos(pitch);
-        double sp = Math.sin(pitch);
-        double y3 = y2 * cp - z2 * sp;
-        double z3 = y2 * sp + z2 * cp;
-
-        org.lwjgl.opengl.GL11.glTranslatef((float) (x2 - 0.5D), (float) (y3 - 0.5D), (float) z3);
+        org.lwjgl.opengl.GL11.glTranslatef(0.0F, -0.25F, 0.0F);
     }
 
     /**
