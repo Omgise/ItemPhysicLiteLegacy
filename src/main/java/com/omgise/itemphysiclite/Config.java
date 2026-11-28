@@ -47,7 +47,7 @@ public final class Config {
 
     /** Lay the models of mod-provided 3D dropped-item renderers flat too (Avaritia, ...). */
     /** How far the flat card is pushed down towards the block top, to line it up with the vanilla drop shadow. */
-    public static float flatCardSink = 0.125F;
+    public static float flatCardSink = 0.0F;
 
     /** Replace Avaritia Expanded's immortal-drop burst with a flat one that follows the item. */
     public static boolean flatImmortalDrops = true;
