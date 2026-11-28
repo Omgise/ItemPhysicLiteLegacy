@@ -99,7 +99,7 @@ file, it is migrated automatically:
 - **Items carried by another entity** (Mo' Creatures ants, item-carrying mobs) keep the vanilla pose on purpose, so a
   mob carrying an item does not get a card glued to its body.
 - **Avaritia Expanded's immortal drops** are handled: the mod already draws its burst flat, so only the vanilla
-  bobbing it adds is cancelled - the item lies flat and the burst stays still on the ground (`flatImmortalDrops`,
+  bobbing it adds is cancelled - the item lies flat and the burst stays still, centred on the item (`flatImmortalDrops`,
   default `true`). The compatibility mixin is a late mixin, so nothing is loaded (and no warning is printed) when
   that mod is not installed.
 - **Other mods that replace the whole dropped-item renderer** (a `RenderItem` subclass drawing its own effects)

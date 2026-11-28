@@ -56,11 +56,12 @@ public abstract class MixinRenderImmortalDrop {
 
         float bob = MathHelper.sin(((float) item.age + partialTicks) / 10.0F + item.hoverStart) * 0.1F + 0.1F;
 
-        // Avaritia Expanded already draws the burst flat on the ground; the only thing that does not match the flat
-        // item is the vanilla bobbing it adds to the burst's height. Cancel exactly that, and undo it again before the
-        // item is drawn, so the burst sits still and everything else stays untouched.
-        this.itemphysiclite$burstBob = bob;
-        GL11.glTranslatef(0.0F, -bob, 0.0F);
+        // Avaritia Expanded draws the burst flat, but centred at "y + bob + 0.15" (it assumes the item stands upright
+        // and bobs). Centre it on the entity itself instead, which is where the flat card lies, and undo the offset
+        // before the item is drawn so nothing else is shifted.
+        float offset = bob + 0.15F;
+        this.itemphysiclite$burstBob = offset;
+        GL11.glTranslatef(0.0F, -offset, 0.0F);
         this.itemphysiclite$burstPushed = true;
     }
 
