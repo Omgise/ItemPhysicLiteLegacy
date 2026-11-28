@@ -97,6 +97,9 @@ file, it is migrated automatically:
   Construct is installed.
 - **Items carried by another entity** (Mo' Creatures ants, item-carrying mobs) keep the vanilla pose on purpose, so a
   mob carrying an item does not get a card glued to its body.
+- **Mods that replace the whole dropped-item renderer** (a `RenderItem` subclass that draws its own effects
+  around the item, e.g. Avaritia Expanded's immortal drops) keep the vanilla pose on purpose, so their effects
+  stay aligned with the item.
 - **Items in water/lava** still float the vanilla way — this mod does not change physics.
 - **Non-full blocks** (snow layers, slabs, …) are not special-cased; the card can clip slightly. The full mod has
   per-block offsets for that.

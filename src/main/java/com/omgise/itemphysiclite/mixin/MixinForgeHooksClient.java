@@ -78,6 +78,10 @@ public abstract class MixinForgeHooksClient {
         if (renderer == null || TinkersCompat.isFlexibleToolRenderer(renderer)) {
             return;
         }
+        // Mods that replaced the whole renderer (RenderItem subclass) draw their own effects; leave them vanilla.
+        if (!ClientPhysic.hasPlainItemRenderer(entity)) {
+            return;
+        }
         // Items that are displayed (static, not on the ground) keep the vanilla orientation, same rule as the 2D pose.
         if (!(entity.prevPosY != entity.posY || entity.onGround)) {
             return;

@@ -48,8 +48,13 @@ public abstract class MixinRenderItem extends Render {
         return (((float) item.age + partialTicks) / 20.0F + item.hoverStart) * (180F / (float) Math.PI);
     }
 
-    private static boolean lite(EntityItem item) {
+    private boolean lite(EntityItem item) {
         if (!Config.enabled || RenderItem.renderInFrame || item.worldObj == null) {
+            return false;
+        }
+        // A mod may have replaced the renderer with a RenderItem subclass that draws its own effects around the item
+        // (Avaritia Expanded's burst); keep those items entirely vanilla so the effects stay aligned.
+        if (((Object) this).getClass() != RenderItem.class) {
             return false;
         }
         // Items carried by another entity (Mo' Creatures ants, item-carrying mobs, ...) keep the vanilla pose: their
@@ -72,7 +77,7 @@ public abstract class MixinRenderItem extends Render {
 
     @Inject(method = "shouldBob", at = @At("HEAD"), cancellable = true, remap = false)
     private void itemphysiclite$noBob(CallbackInfoReturnable<Boolean> cir) {
-        if (Config.enabled) {
+        if (Config.enabled && ((Object) this).getClass() == RenderItem.class) {
             cir.setReturnValue(Boolean.FALSE);
         }
     }
@@ -85,7 +90,7 @@ public abstract class MixinRenderItem extends Render {
         index = 3,
         remap = false)
     private float itemphysiclite$noCustomSpin(float original) {
-        return Config.enabled ? 0.0F : original;
+        return Config.enabled && ((Object) this).getClass() == RenderItem.class ? 0.0F : original;
     }
 
     /** Block items: cancel the vanilla spin and apply the item's yaw and tumble instead. */

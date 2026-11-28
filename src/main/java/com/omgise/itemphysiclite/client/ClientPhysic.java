@@ -7,6 +7,8 @@
  */
 package com.omgise.itemphysiclite.client;
 
+import net.minecraft.client.renderer.entity.RenderItem;
+import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.item.EntityItem;
 
 import com.omgise.itemphysiclite.Config;
@@ -27,6 +29,22 @@ public final class ClientPhysic {
     public static double rotation;
 
     private ClientPhysic() {}
+
+    /**
+     * Whether the entity is still drawn by the plain {@code RenderItem}.
+     *
+     * <p>
+     * Mods that replace the whole renderer with a {@code RenderItem} subclass usually draw their own world-space
+     * effects next to the item (Avaritia Expanded's burst around immortal drops, ...). Those effects assume the vanilla
+     * upright, bobbing pose, so such items keep the vanilla pose entirely.
+     */
+    public static boolean hasPlainItemRenderer(EntityItem item) {
+        if (item == null || item.worldObj == null) {
+            return false;
+        }
+        Object renderer = RenderManager.instance.getEntityRenderObject(item);
+        return renderer != null && renderer.getClass() == RenderItem.class;
+    }
 
     public static void applyRotations(EntityItem item) {
         if (item.worldObj == null || !Config.enabled) {
