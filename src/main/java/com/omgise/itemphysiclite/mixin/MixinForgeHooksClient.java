@@ -25,6 +25,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.omgise.itemphysiclite.Config;
 import com.omgise.itemphysiclite.client.ClientPhysic;
+import com.omgise.itemphysiclite.client.ItemSilhouette;
 import com.omgise.itemphysiclite.client.TinkersCompat;
 
 /**
@@ -43,6 +44,10 @@ public abstract class MixinForgeHooksClient {
         Random random, TextureManager engine, RenderBlocks renderBlocks, int count,
         CallbackInfoReturnable<Boolean> cir) {
         if (!Config.enabled || entity == null || item == null || !TinkersCompat.available()) {
+            return;
+        }
+        // The silhouette measurement calls this hook again, with the same entity; it must draw the bare model.
+        if (ItemSilhouette.isMeasuring()) {
             return;
         }
         IItemRenderer renderer = MinecraftForgeClient.getItemRenderer(item, IItemRenderer.ItemRenderType.ENTITY);
@@ -66,6 +71,10 @@ public abstract class MixinForgeHooksClient {
         float rotation, Random random, TextureManager engine, RenderBlocks renderBlocks, int count,
         CallbackInfoReturnable<Boolean> cir) {
         if (!Config.enabled || entity == null || item == null || item.getItem() == null) {
+            return;
+        }
+        // The silhouette measurement calls this hook again, with the same entity; it must draw the bare model.
+        if (ItemSilhouette.isMeasuring()) {
             return;
         }
         IItemRenderer renderer = MinecraftForgeClient.getItemRenderer(item, IItemRenderer.ItemRenderType.ENTITY);
@@ -92,6 +101,6 @@ public abstract class MixinForgeHooksClient {
         if (!(entity.prevPosY != entity.posY || entity.onGround)) {
             return;
         }
-        ClientPhysic.applyFlatPose(entity, renderer);
+        ClientPhysic.applyFlatPose(entity, renderer, renderBlocks, engine);
     }
 }

@@ -7,7 +7,10 @@
  */
 package com.omgise.itemphysiclite.client;
 
+import net.minecraft.client.renderer.RenderBlocks;
+import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.entity.item.EntityItem;
+import net.minecraftforge.client.IItemRenderer;
 
 import org.lwjgl.opengl.GL11;
 
@@ -205,7 +208,7 @@ public final class ClientPhysic {
      * hover is 0.125 blocks once the 0.5 scale is applied.</li>
      * </ul>
      */
-    public static float centreOffsetFor(net.minecraftforge.client.IItemRenderer renderer) {
+    public static float centreOffsetFor(IItemRenderer renderer) {
         String name = renderer == null ? ""
             : renderer.getClass()
                 .getName();
@@ -225,16 +228,32 @@ public final class ClientPhysic {
      * Used by the custom-renderer path, where the vanilla age-based rotation has already been zeroed by the mixin, so
      * only the flat pose has to be prepended. Mirrors the 2D branch of {@code MixinRenderItem}, with the shadow drop
      * plus the renderer's own card offset cancelled at the end.
+     *
+     * <p>
+     * Where the model sits inside its own frame is decided in this order:
+     *
+     * <ol>
+     * <li>an entry in {@code flatModelCentre} - the manual override, for anything the measurement gets wrong;</li>
+     * <li>the measured silhouette centre ({@link ItemSilhouette}), which is the per-variant value a model built around
+     * its own pivot needs;</li>
+     * <li>the renderer's own card offset ({@link #centreOffsetFor}), when measuring is impossible.</li>
+     * </ol>
      */
-    public static void applyFlatPose(EntityItem item, net.minecraftforge.client.IItemRenderer renderer) {
+    public static void applyFlatPose(EntityItem item, IItemRenderer renderer, RenderBlocks renderBlocks,
+        TextureManager engine) {
+        // Ask for the centring before anything is pushed: measuring needs a clean projection, and a value that is not
+        // known yet only costs this one frame - the next frame it comes out of the cache.
+        float[] centre = Config.flatModelCentre(item.getEntityItem());
+        if (centre == null) {
+            centre = ItemSilhouette.centreFor(item.getEntityItem(), item, renderBlocks, engine);
+        }
         GL11.glTranslatef(0.0F, -droppedModelDropBlocks(), 0.0F);
         GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F);
         GL11.glRotatef(item.rotationYaw, 0.0F, 0.0F, 1.0F);
         applyRotations(item);
         GL11.glRotatef(item.rotationPitch, 1.0F, 0.0F, 0.0F);
         // Our translate happens before Forge's 0.5 scale, so this is in blocks. An explicit per-item value from the
-        // config wins; otherwise fall back to what the renderer's own card offset leaves behind.
-        float[] centre = Config.flatModelCentre(item.getEntityItem());
+        // config wins; otherwise use the measured centre, and only then the renderer's own card offset.
         if (centre != null) {
             GL11.glTranslatef(-centre[0], -centre[1], 0.0F);
         } else {

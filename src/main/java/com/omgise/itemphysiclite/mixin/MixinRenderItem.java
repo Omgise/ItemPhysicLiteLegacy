@@ -70,6 +70,22 @@ public abstract class MixinRenderItem extends Render {
         }
     }
 
+    /**
+     * Dev hook: {@code -Ditemphysiclite.selftest.hideModel=true} skips drawing the dropped item itself.
+     *
+     * <p>
+     * {@code RenderManager} draws the drop shadow in a separate call ({@code doRenderShadowAndFire}), so the frame
+     * still contains the shadow - which is exactly the reference a flat model has to be centred on. Differencing such
+     * a frame against the empty scene gives the shadow's centre without the model covering its middle.
+     */
+    @Inject(method = "doRender(Lnet/minecraft/entity/item/EntityItem;DDDFF)V", at = @At("HEAD"), cancellable = true)
+    private void itemphysiclite$hideModel(EntityItem item, double x, double y, double z, float yaw, float partialTicks,
+        CallbackInfo ci) {
+        if (Boolean.getBoolean("itemphysiclite.selftest.hideModel")) {
+            ci.cancel();
+        }
+    }
+
     @Inject(method = "shouldBob", at = @At("HEAD"), cancellable = true, remap = false)
     private void itemphysiclite$noBob(CallbackInfoReturnable<Boolean> cir) {
         if (Config.enabled) {

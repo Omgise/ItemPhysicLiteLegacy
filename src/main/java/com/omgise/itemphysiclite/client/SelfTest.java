@@ -75,8 +75,19 @@ public final class SelfTest {
     private static void applyCentreOverride() {
         String hideShadow = System.getProperty("itemphysiclite.selftest.hideShadow");
         if (hideShadow != null) {
+            // "true" hides every drop shadow (so a frame can be differenced against one with the shadow); "false"
+            // shows them even for items that normally hide it.
+            Config.hideAllDropShadows = Boolean.parseBoolean(hideShadow);
             Config.hideShadowForOffsetModels = Boolean.parseBoolean(hideShadow);
-            LOG.info("SELFTEST: hideShadowForOffsetModels={}", Config.hideShadowForOffsetModels);
+            LOG.info(
+                "SELFTEST: hideShadowForOffsetModels={} hideAllDropShadows={}",
+                Config.hideShadowForOffsetModels,
+                Config.hideAllDropShadows);
+        }
+        String autoCentre = System.getProperty("itemphysiclite.selftest.autoCentre");
+        if (autoCentre != null) {
+            Config.autoCentreFlatModels = Boolean.parseBoolean(autoCentre);
+            LOG.info("SELFTEST: autoCentreFlatModels={}", Config.autoCentreFlatModels);
         }
         String value = System.getProperty("itemphysiclite.selftest.wandCentre");
         if (value == null) {

@@ -36,7 +36,7 @@ import net.minecraftforge.common.config.Property;
 public final class Config {
 
     /** Incremented whenever the options change in a way that needs a migration. */
-    private static final int CONFIG_VERSION = 6;
+    private static final int CONFIG_VERSION = 7;
 
     /** Sound category name, kept out of the method bodies so the migration can address it too. */
     private static final String CATEGORY_SOUND = "sound";
@@ -66,14 +66,33 @@ public final class Config {
      * <p>
      * A mod's dropped-item model is authored around its own pivot, and that pivot is not always the visual centre -
      * Thaumcraft's wand, for one, is modelled from one end, so laying it flat leaves the drop shadow at the wand's tip
-     * instead of under its middle. Guessing that offset per renderer does not generalise, so it is configurable; an
-     * item listed here also gets its drop shadow hidden (see {@link #hidesDropShadow}) because a shadow stuck to one
-     * end looks worse than none.
+     * instead of under its middle. {@code ItemSilhouette} measures that offset at runtime, once per item and NBT
+     * variant (the wand swaps its rod, and the rod sets the length). This list is the manual override for anything the
+     * measurement gets wrong; an item listed here also gets its drop shadow hidden (see {@link #hidesDropShadow}).
      */
     private static final java.util.Map<String, float[]> FLAT_MODEL_CENTRE = new java.util.HashMap<String, float[]>();
 
+    /**
+     * Whether the visual centre of a flat model is measured at runtime ({@code ItemSilhouette}).
+     *
+     * <p>
+     * Turning this off falls back to {@link #FLAT_MODEL_CENTRE} and, for items that are not listed there, to the
+     * renderer's own card offset - the behaviour before the measurement existed.
+     */
+    public static boolean autoCentreFlatModels = true;
+
     /** Whether items with a {@link #FLAT_MODEL_CENTRE} entry skip their drop shadow. */
     public static boolean hideShadowForOffsetModels = false;
+
+    /**
+     * Dev hook for the self-test harness: hide every drop shadow, listed in {@link #FLAT_MODEL_CENTRE} or not.
+     *
+     * <p>
+     * Measuring the silhouette of a flat model from a screenshot needs a frame without the shadow; differencing two
+     * frames that differ only by the shadow then gives the shadow's centre exactly. Set by
+     * {@code -Ditemphysiclite.selftest.hideShadow}.
+     */
+    public static boolean hideAllDropShadows = false;
 
     /** Whether dropped items disappear after {@link #despawnTicks}. */
     public static boolean enableItemDespawn = true;
@@ -92,6 +111,16 @@ public final class Config {
 
     /** Default volume of the landing sound; also used by the migration for files that kept the old 0.8 default. */
     private static final float DEFAULT_FALL_SOUND_VOLUME = 0.4F;
+
+    /**
+     * The wand centring v1.8.5-v1.8.13 shipped as a default.
+     *
+     * <p>
+     * It was measured on the default rod only, so files that still contain exactly this line get it removed by the
+     * {@code configVersion 7} migration - otherwise it would win over the runtime measurement and every other rod would
+     * stay off centre.
+     */
+    private static final String LEGACY_WAND_CENTRE = "Thaumcraft:WandCasting -0.010 0.131";
 
     /** Volume of the landing sound. */
     public static float fallSoundVolume = DEFAULT_FALL_SOUND_VOLUME;
@@ -167,9 +196,9 @@ public final class Config {
             String[] centreEntries = configuration.getStringList(
                 "flatModelCentre",
                 Configuration.CATEGORY_GENERAL,
-                new String[] { "Thaumcraft:WandCasting -0.010 0.131" },
+                new String[0],
                 "Per-item centring for the flat model of an item listed in flatRendererItems, in blocks, written as 'registryname x y'. "
-                    + "Models are authored around their own pivot; Thaumcraft's wand, for example, is built from one end, so it needs about half its length (0.5) to put the drop shadow under its middle. Only adjust entries that visibly sit off centre.");
+                    + "It is a manual override: flat models are measured at runtime (see autoCentreFlatModels), which covers models whose length depends on NBT such as Thaumcraft's wand and staff. Only add an entry here for an item the measurement gets wrong.");
             FLAT_MODEL_CENTRE.clear();
             for (String entry : centreEntries) {
                 if (entry == null) {
@@ -193,6 +222,12 @@ public final class Config {
                 Configuration.CATEGORY_GENERAL,
                 hideShadowForOffsetModels,
                 "Hide the drop shadow of an item listed in flatModelCentre. A model built around its own pivot (Thaumcraft's wand is modelled from one end) cannot have its shadow under its middle, and a shadow stuck to the item's tip looks worse than none.");
+
+            autoCentreFlatModels = configuration.getBoolean(
+                "autoCentreFlatModels",
+                Configuration.CATEGORY_GENERAL,
+                autoCentreFlatModels,
+                "Measure where the visual centre of a flat model actually is and centre it on its drop shadow. Covers models whose length depends on NBT (each Thaumcraft wand rod) without a config entry per variant. Set to false to go back to flatModelCentre / the renderer's own offset only.");
 
             enableItemDespawn = configuration.getBoolean(
                 "enableItemDespawn",
@@ -305,13 +340,35 @@ public final class Config {
             }
         }
 
+        if (from < 7) {
+            // v1.8.14 measures a flat model's visual centre at runtime, which covers every wand rod instead of only the
+            // one the old shipped default had been measured with. Remove that default line so the measurement is used;
+            // a value the player edited is left alone and keeps working as the manual override.
+            Property centre = general.get("flatModelCentre");
+            if (centre != null) {
+                List<String> values = new ArrayList<String>(Arrays.asList(centre.getStringList()));
+                boolean changed = false;
+                for (int i = values.size() - 1; i >= 0; --i) {
+                    if (LEGACY_WAND_CENTRE.equals(
+                        values.get(i)
+                            .trim())) {
+                        values.remove(i);
+                        changed = true;
+                    }
+                }
+                if (changed) {
+                    centre.set(values.toArray(new String[0]));
+                    FLAT_MODEL_CENTRE.remove("Thaumcraft:WandCasting");
+                }
+            }
+        }
+
         Property version = general.get("configVersion");
         if (version != null) {
             version.set(CONFIG_VERSION);
         }
     }
 
-    /** Whether the item's own dropped-item renderer should get the flat pose. */
     /** Dev hook for the self-test harness: overrides one entry of {@link #FLAT_MODEL_CENTRE}. */
     public static void putFlatModelCentre(String name, float x, float y) {
         FLAT_MODEL_CENTRE.put(name, new float[] { x, y });
@@ -327,7 +384,7 @@ public final class Config {
      * shadow stuck to the item's tip, so listed items hide it.
      */
     public static boolean hidesDropShadow(ItemStack stack) {
-        return hideShadowForOffsetModels && flatModelCentre(stack) != null;
+        return hideAllDropShadows || hideShadowForOffsetModels && flatModelCentre(stack) != null;
     }
 
     /** Configured centring for a flat model, or {@code null} when the item is not listed. */
