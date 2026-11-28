@@ -48,6 +48,19 @@ public final class ClientPhysic {
      */
     public static final float BLOCKS_PER_CARD_UNIT = 0.5F;
 
+    /**
+     * Vanilla's per-card stacking step, in card units - {@code renderDroppedItem}'s {@code f9 + f10}.
+     *
+     * <p>
+     * This is <em>not</em> the thickness of a card: {@code ItemRenderer.renderItemIn2D} is handed {@code f9} (0.0625)
+     * as the thickness, while the stacking step also contains the 0.021875 gap. That mismatch matters below - it means
+     * a card is not centred on the card frame, its lowest face sits {@code CARD_STEP_UNITS / 2} deeper.
+     */
+    private static final float CARD_STEP_UNITS = 0.0625F + 0.021875F;
+
+    /** Thickness of a single card in card units, i.e. the {@code f9} vanilla hands to {@code renderItemIn2D}. */
+    private static final float CARD_SHEET_UNITS = 0.0625F;
+
     private ClientPhysic() {}
 
     public static void applyRotations(EntityItem item) {
@@ -88,21 +101,34 @@ public final class ClientPhysic {
     }
 
     /**
-     * How far the card has to be pushed down, in card units, to put its centre on the shadow plane.
+     * How far the card has to be pushed down, in card units, for the front card to rest on the ground.
      *
      * <p>
      * Emit this <em>before</em> the flat rotations, where the local +Y axis still points at the sky.
+     *
+     * <p>
+     * The target is not "the card's centre on the shadow plane": a card is not symmetric about the card frame (see
+     * {@link #CARD_STEP_UNITS}), and dropping it until its centre hits the plane leaves the visible face only ~0.005
+     * blocks above the shadow quad, so the shadow - which {@code RenderManager} draws <em>after</em> the item -
+     * z-fights
+     * all over the card. Resting the lowest face on the block top instead puts the shadow quad strictly inside the
+     * card's thickness, where the card's upper face always occludes it.
      */
     public static float shadowDropCardUnits() {
-        return (SHADOW_DROP_BLOCKS + Config.flatCardSink) / BLOCKS_PER_CARD_UNIT;
+        float blocks = SHADOW_DROP_BLOCKS - BLOCKS_PER_CARD_UNIT * CARD_STEP_UNITS / 2.0F + Config.flatCardSink;
+        return blocks / BLOCKS_PER_CARD_UNIT;
     }
 
     /**
-     * Same drop, but lifted by 1/64 block - the offset vanilla itself gives the shadow quad - because the
-     * fast-graphics card is a single zero-thickness quad and would z-fight with the block top it lies on.
+     * Same drop for the fast-graphics path, which draws one zero-thickness quad.
+     *
+     * <p>
+     * A flat quad has no thickness to hide the shadow inside, so keep it a whole card above the block top: that is
+     * still under a block, well clear of the shadow quad, and it cannot z-fight with the ground it lies on.
      */
     public static float shadowDropCardUnitsFlatQuad() {
-        return (SHADOW_DROP_BLOCKS - 0.015625F + Config.flatCardSink) / BLOCKS_PER_CARD_UNIT;
+        float blocks = SHADOW_DROP_BLOCKS - BLOCKS_PER_CARD_UNIT * CARD_SHEET_UNITS + Config.flatCardSink;
+        return blocks / BLOCKS_PER_CARD_UNIT;
     }
 
     /**

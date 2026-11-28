@@ -149,9 +149,9 @@ public abstract class MixinRenderItem extends Render {
         // Same rule as ItemPhysic: only moving or grounded items get the flat pose. Static items that are not on the
         // ground (Thaumcraft pedestals, display blocks, ...) keep the vanilla upright card instead of lying down.
         if (item.prevPosY != item.posY || item.onGround) {
-            // The drop shadow lies on the block top, 0.125 blocks below the entity's centre, so push the card down by
-            // that much (plus the user's sink) to put its centre on the shadow. This has to be emitted before the
-            // rotations below, where local +Y is still the world's up.
+            // The drop shadow lies on the block top, 0.125 blocks below the entity's centre, so push the card down
+            // until its lowest face rests there (plus the user's sink). Emitted before the rotations below, where
+            // local +Y is still the world's up.
             GL11.glTranslatef(0.0F, -ClientPhysic.shadowDropCardUnits(), 0.0F);
             GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F);
             GL11.glRotatef(item.rotationYaw, 0.0F, 0.0F, 1.0F);
@@ -187,8 +187,8 @@ public abstract class MixinRenderItem extends Render {
         }
         GL11.glRotatef(-(180.0F - this.renderManager.playerViewY), 0.0F, 1.0F, 0.0F);
         if (item.prevPosY != item.posY || item.onGround) {
-            // Same drop as the fancy path, lifted by 1/64 block because this card is one zero-thickness quad and would
-            // z-fight with the block top it lies on.
+            // This path draws one zero-thickness quad, so it cannot hide the shadow inside its own thickness and is
+            // kept a whole card above the ground instead of resting on it.
             GL11.glTranslatef(0.0F, -ClientPhysic.shadowDropCardUnitsFlatQuad(), 0.0F);
             GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F);
             GL11.glRotatef(item.rotationYaw, 0.0F, 0.0F, 1.0F);
