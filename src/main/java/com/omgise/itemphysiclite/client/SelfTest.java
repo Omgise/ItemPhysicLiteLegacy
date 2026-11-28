@@ -18,6 +18,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.network.play.client.C09PacketHeldItemChange;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldSettings;
@@ -61,6 +62,8 @@ public final class SelfTest {
     private boolean ready;
     private int baseX;
     private int baseZ;
+
+    private boolean avDropDone;
 
     public static boolean isEnabled() {
         return Boolean.getBoolean("itemphysiclite.selftest");
@@ -118,6 +121,25 @@ public final class SelfTest {
             this.ready = true;
             dumpEntities(minecraft);
             LOG.info("SELFTEST_READY");
+        }
+
+        if (Boolean.getBoolean("itemphysiclite.selftest.avdrop") && this.ready
+            && this.worldTicks == 140
+            && !this.avDropDone) {
+            this.avDropDone = true;
+            for (int slot = 0; slot < 9; ++slot) {
+                ItemStack hotbar = minecraft.thePlayer.inventory.getStackInSlot(slot);
+                if (hotbar != null && hotbar.getItem() != null
+                    && "Avaritia:Infinity_Sword"
+                        .equals(net.minecraft.item.Item.itemRegistry.getNameForObject(hotbar.getItem()))) {
+                    minecraft.thePlayer.inventory.currentItem = slot;
+                    break;
+                }
+            }
+            minecraft.thePlayer.sendQueue
+                .addToSendQueue(new C09PacketHeldItemChange(minecraft.thePlayer.inventory.currentItem));
+            minecraft.thePlayer.dropOneItem(false);
+            LOG.info("SELFTEST: dropped the Avaritia sword (slot {})", minecraft.thePlayer.inventory.currentItem);
         }
 
         // Keep something in the air so a screenshot taken at an arbitrary moment still shows the flight pose.
@@ -192,6 +214,11 @@ public final class SelfTest {
                         z));
             }
             LOG.info("SELFTEST: summoned 2 server-side diamonds for the despawn test");
+        }
+
+        if (Boolean.getBoolean("itemphysiclite.selftest.avdrop")) {
+            minecraft.thePlayer.sendChatMessage("/give @p Avaritia:Infinity_Sword 1");
+            LOG.info("SELFTEST: gave an Avaritia sword for the immortal drop test");
         }
 
         ItemStack tool = tinkersTool();
