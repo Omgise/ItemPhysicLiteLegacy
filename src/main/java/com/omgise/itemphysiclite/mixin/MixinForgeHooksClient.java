@@ -65,16 +65,26 @@ public abstract class MixinForgeHooksClient {
     private static void itemphysiclite$flatCustomRenderer(EntityItem entity, ItemStack item, float bobing,
         float rotation, Random random, TextureManager engine, RenderBlocks renderBlocks, int count,
         CallbackInfoReturnable<Boolean> cir) {
-        if (!Config.enabled || !Config.isFlatCustomRenderer(item)
-            || entity == null
-            || item == null
-            || item.getItem() == null) {
+        if (!Config.enabled || entity == null || item == null || item.getItem() == null) {
+            return;
+        }
+        IItemRenderer renderer = MinecraftForgeClient.getItemRenderer(item, IItemRenderer.ItemRenderType.ENTITY);
+        if (Boolean.getBoolean("itemphysiclite.debug") && renderer != null && !Config.isFlatCustomRenderer(item)) {
+            // A mod item with its own dropped-item renderer keeps that pose unless it is listed in flatRendererItems
+            // (exact name or a "modid:*" pattern). This line names them so the config can be filled in.
+            org.apache.logging.log4j.LogManager.getLogger("ItemPhysicLite/Flat")
+                .info(
+                    "FLAT-CANDIDATE {} renderer={}",
+                    net.minecraft.item.Item.itemRegistry.getNameForObject(item.getItem()),
+                    renderer.getClass()
+                        .getName());
+        }
+        if (!Config.isFlatCustomRenderer(item)) {
             return;
         }
         if (Config.isRenderedVanilla(item)) {
             return;
         }
-        IItemRenderer renderer = MinecraftForgeClient.getItemRenderer(item, IItemRenderer.ItemRenderType.ENTITY);
         if (renderer == null || TinkersCompat.isFlexibleToolRenderer(renderer)) {
             return;
         }

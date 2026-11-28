@@ -142,7 +142,7 @@ public final class Config {
                 new String[] { "Avaritia:Infinity_Sword", "Avaritia:Infinity_Shovel", "Avaritia:Infinity_Pickaxe",
                     "Avaritia:Infinity_Axe", "Avaritia:Infinity_Bow", "Avaritia:Infinity_Helm",
                     "Avaritia:Infinity_Chest", "Avaritia:Infinity_Pants", "Avaritia:Infinity_Shoes" },
-                "Item registry names whose mod-provided 3D dropped model should be laid flat like a normal item, one per line (e.g. Avaritia:Infinity_Sword). Items that are not listed keep the pose their own renderer chooses.");
+                "Item registry names whose mod-provided 3D dropped model should be laid flat like a normal item, one per line (e.g. Avaritia:Infinity_Sword). A line may contain one '*' to cover a whole mod (e.g. Thaumcraft:*). Items that are not listed keep the pose their own renderer chooses; run with -Ditemphysiclite.debug=true to log the names of items that have their own dropped-item renderer.");
             FLAT_RENDERER_ITEMS.clear();
             FLAT_RENDERER_ITEMS.addAll(Arrays.asList(flatItems));
 
@@ -251,7 +251,24 @@ public final class Config {
         if (item == null) {
             return false;
         }
-        return FLAT_RENDERER_ITEMS.contains(Item.itemRegistry.getNameForObject(item));
+        String name = Item.itemRegistry.getNameForObject(item);
+        if (name == null) {
+            return false;
+        }
+        if (FLAT_RENDERER_ITEMS.contains(name)) {
+            return true;
+        }
+        // Entries may contain a '*' so a whole mod can be flattened without listing every item, e.g. "Thaumcraft:*".
+        for (String pattern : FLAT_RENDERER_ITEMS) {
+            int star = pattern.indexOf('*');
+            if (star < 0) {
+                continue;
+            }
+            if (name.startsWith(pattern.substring(0, star)) && name.endsWith(pattern.substring(star + 1))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static boolean isRenderedVanilla(ItemStack stack) {
