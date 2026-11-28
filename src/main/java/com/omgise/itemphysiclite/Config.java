@@ -60,6 +60,16 @@ public final class Config {
     /** Item registry names whose mod-provided 3D dropped model is laid flat like a normal item. */
     private static final Set<String> FLAT_RENDERER_ITEMS = new HashSet<String>();
 
+    /**
+     * Per-item centring for flat 3D models, in blocks, applied in the card frame: {@code name <x> <y>}.
+     *
+     * <p>
+     * A mod's dropped-item model is authored around its own pivot, and that pivot is not always the visual centre -
+     * Thaumcraft's wand, for one, is modelled from one end, so laying it flat leaves the drop shadow at the wand's tip
+     * instead of under its middle. Guessing that offset per renderer does not generalise, so it is configurable.
+     */
+    private static final java.util.Map<String, float[]> FLAT_MODEL_CENTRE = new java.util.HashMap<String, float[]>();
+
     /** Whether dropped items disappear after {@link #despawnTicks}. */
     public static boolean enableItemDespawn = true;
 
@@ -148,6 +158,30 @@ public final class Config {
                 "Item registry names whose mod-provided 3D dropped model should be laid flat like a normal item, one per line (e.g. Avaritia:Infinity_Sword). A line may contain one '*' to cover a whole mod (e.g. Thaumcraft:*). Items that are not listed keep the pose their own renderer chooses; run with -Ditemphysiclite.debug=true to log the names of items that have their own dropped-item renderer.");
             FLAT_RENDERER_ITEMS.clear();
             FLAT_RENDERER_ITEMS.addAll(Arrays.asList(flatItems));
+
+            String[] centreEntries = configuration.getStringList(
+                "flatModelCentre",
+                Configuration.CATEGORY_GENERAL,
+                new String[] { "Thaumcraft:WandCasting 0.0 0.5" },
+                "Per-item centring for the flat model of an item listed in flatRendererItems, in blocks, written as 'registryname x y'. "
+                    + "Models are authored around their own pivot; Thaumcraft's wand, for example, is built from one end, so it needs about half its length (0.5) to put the drop shadow under its middle. Only adjust entries that visibly sit off centre.");
+            FLAT_MODEL_CENTRE.clear();
+            for (String entry : centreEntries) {
+                if (entry == null) {
+                    continue;
+                }
+                String[] parts = entry.trim()
+                    .split("\\s+");
+                if (parts.length != 3) {
+                    continue;
+                }
+                try {
+                    FLAT_MODEL_CENTRE
+                        .put(parts[0], new float[] { Float.parseFloat(parts[1]), Float.parseFloat(parts[2]) });
+                } catch (NumberFormatException ignored) {
+                    // A malformed line should not stop the mod from loading.
+                }
+            }
 
             enableItemDespawn = configuration.getBoolean(
                 "enableItemDespawn",
@@ -267,6 +301,15 @@ public final class Config {
     }
 
     /** Whether the item's own dropped-item renderer should get the flat pose. */
+    /** Configured centring for a flat model, or {@code null} when the item is not listed. */
+    public static float[] flatModelCentre(ItemStack stack) {
+        if (FLAT_MODEL_CENTRE.isEmpty() || stack == null || stack.getItem() == null) {
+            return null;
+        }
+        String name = Item.itemRegistry.getNameForObject(stack.getItem());
+        return name == null ? null : FLAT_MODEL_CENTRE.get(name);
+    }
+
     public static boolean isFlatCustomRenderer(ItemStack stack) {
         if (FLAT_RENDERER_ITEMS.isEmpty()) {
             return false;

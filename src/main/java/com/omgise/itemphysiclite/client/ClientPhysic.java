@@ -232,7 +232,13 @@ public final class ClientPhysic {
         GL11.glRotatef(item.rotationYaw, 0.0F, 0.0F, 1.0F);
         applyRotations(item);
         GL11.glRotatef(item.rotationPitch, 1.0F, 0.0F, 0.0F);
-        // Our translate happens before Forge's 0.5 scale, so this is in blocks.
-        GL11.glTranslatef(0.0F, -centreOffsetFor(renderer), 0.0F);
+        // Our translate happens before Forge's 0.5 scale, so this is in blocks. An explicit per-item value from the
+        // config wins; otherwise fall back to what the renderer's own card offset leaves behind.
+        float[] centre = Config.flatModelCentre(item.getEntityItem());
+        if (centre != null) {
+            GL11.glTranslatef(-centre[0], -centre[1], 0.0F);
+        } else {
+            GL11.glTranslatef(0.0F, -centreOffsetFor(renderer), 0.0F);
+        }
     }
 }
