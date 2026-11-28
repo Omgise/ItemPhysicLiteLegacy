@@ -99,7 +99,8 @@ file, it is migrated automatically:
 - **Items carried by another entity** (Mo' Creatures ants, item-carrying mobs) keep the vanilla pose on purpose, so a
   mob carrying an item does not get a card glued to its body.
 - **Avaritia Expanded's immortal drops** are handled: their world-space burst is rotated into the same flat plane
-  as the item, so both lie on the ground together (`flatImmortalDrops`, default `true`).
+  as the item, so both lie on the ground together (`flatImmortalDrops`, default `true`). The compatibility mixin is
+  a late mixin, so nothing is loaded (and no warning is printed) when that mod is not installed.
 - **Other mods that replace the whole dropped-item renderer** (a `RenderItem` subclass drawing its own effects)
   keep the vanilla pose on purpose, so unknown effects stay aligned with the item.
 - **Items in water/lava** still float the vanilla way — this mod does not change physics.

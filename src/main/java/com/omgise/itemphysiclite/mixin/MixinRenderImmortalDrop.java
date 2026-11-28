@@ -35,6 +35,8 @@ import com.omgise.itemphysiclite.client.ClientPhysic;
 @Mixin(targets = "com.lkust.avaritiaexpanded.client.render.RenderImmortalDrop", remap = false)
 public abstract class MixinRenderImmortalDrop {
 
+    private static final String AVARITIA_EXPANDED_ENTITY = "com.lkust.avaritiaexpanded.entity.EntityImmortalDrop";
+
     @Unique
     private boolean itemphysiclite$burstPushed;
 
@@ -45,7 +47,7 @@ public abstract class MixinRenderImmortalDrop {
         if (!Config.enabled || !Config.flatImmortalDrops || item == null) {
             return;
         }
-        if (!ClientPhysic.AVARITIA_EXPANDED_RENDERER.equals(
+        if (!AVARITIA_EXPANDED_ENTITY.equals(
             ((Object) item).getClass()
                 .getName())) {
             return;
