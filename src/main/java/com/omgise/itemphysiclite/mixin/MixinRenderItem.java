@@ -149,26 +149,35 @@ public abstract class MixinRenderItem extends Render {
         // Same rule as ItemPhysic: only moving or grounded items get the flat pose. Static items that are not on the
         // ground (Thaumcraft pedestals, display blocks, ...) keep the vanilla upright card instead of lying down.
         if (item.prevPosY != item.posY || item.onGround) {
-            // Optional sink towards the block top, so the card visually sits where the drop shadow is drawn.
-            GL11.glTranslatef(0.0F, -Config.flatCardSink, 0.0F);
+            // The drop shadow lies on the block top, 0.125 blocks below the entity's centre, so push the card down by
+            // that much (plus the user's sink) to put its centre on the shadow. This has to be emitted before the
+            // rotations below, where local +Y is still the world's up.
+            GL11.glTranslatef(0.0F, -ClientPhysic.shadowDropCardUnits(), 0.0F);
             GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F);
             GL11.glRotatef(item.rotationYaw, 0.0F, 0.0F, 1.0F);
             ClientPhysic.applyRotations(item);
             GL11.glRotatef(item.rotationPitch, 1.0F, 0.0F, 0.0F);
-            // Vanilla offsets the quad along its local normal (card thickness + spacing) so it looks 3D; with the card
-            // lying flat that offset pushes it below the entity. Cancel it so the card centre sits on the entity,
-            // where the drop shadow is drawn.
-            GL11.glTranslatef(0.0F, 0.0F, -(0.0625F + 0.021875F));
+            // Vanilla centres the card with -0.5 along its width but keeps a -0.25 hover along its normal. Laid flat
+            // that hover is a sideways shove, not a lift - cancel it in the frame it was applied in.
+            ClientPhysic.applyCardCentreOffset();
         }
     }
 
-    /** 2D items, fast graphics: same pose, but the vanilla billboard angle has to be cancelled instead. */
+    /**
+     * 2D items, fast graphics: same pose, but the vanilla billboard angle has to be cancelled instead.
+     *
+     * <p>
+     * The ordinal here is 4, not 2: {@code renderDroppedItem} contains five {@code glRotatef} calls and the two in the
+     * middle belong to the enchantment glint, which runs inside {@code GL_TEXTURE} matrix mode. Injecting there (as
+     * this mixin did until v1.6.8) left fast graphics completely unposed and garbled the glint of enchanted drops.
+     * Order: 0 = the {@code renderInFrame} flip, 1 = the age based spin, 2 and 3 = the glint, 4 = the billboard.
+     */
     @Inject(
         method = "renderDroppedItem(Lnet/minecraft/entity/item/EntityItem;Lnet/minecraft/util/IIcon;IFFFFI)V",
         at = @At(
             value = "INVOKE",
             target = "Lorg/lwjgl/opengl/GL11;glRotatef(FFFF)V",
-            ordinal = 2,
+            ordinal = 4,
             shift = At.Shift.AFTER),
         remap = false)
     private void itemphysiclite$flatPoseFast(EntityItem item, IIcon icon, int count, float partialTicks, float red,
@@ -178,13 +187,16 @@ public abstract class MixinRenderItem extends Render {
         }
         GL11.glRotatef(-(180.0F - this.renderManager.playerViewY), 0.0F, 1.0F, 0.0F);
         if (item.prevPosY != item.posY || item.onGround) {
-            // Optional sink towards the block top, so the card visually sits where the drop shadow is drawn.
-            GL11.glTranslatef(0.0F, -Config.flatCardSink, 0.0F);
+            // Same drop as the fancy path, lifted by 1/64 block because this card is one zero-thickness quad and would
+            // z-fight with the block top it lies on.
+            GL11.glTranslatef(0.0F, -ClientPhysic.shadowDropCardUnitsFlatQuad(), 0.0F);
             GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F);
             GL11.glRotatef(item.rotationYaw, 0.0F, 0.0F, 1.0F);
             ClientPhysic.applyRotations(item);
             GL11.glRotatef(item.rotationPitch, 1.0F, 0.0F, 0.0F);
-            GL11.glTranslatef(0.0F, 0.0F, -0.0625F);
+            // The fast card bakes vanilla's (-0.5, -0.25) into its vertices instead of using glTranslatef; the hover
+            // part cancels exactly the same way, in the same frame.
+            ClientPhysic.applyCardCentreOffset();
         }
     }
 }

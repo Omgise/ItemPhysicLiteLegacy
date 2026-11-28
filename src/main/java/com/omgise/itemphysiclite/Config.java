@@ -120,7 +120,7 @@ public final class Config {
                 flatCardSink,
                 -0.5F,
                 0.5F,
-                "How far (in blocks) the flat card is pushed down. 0 = entity position, 0.125 = block top, i.e. where the drop shadow is drawn.");
+                "Extra downward offset (in blocks) added on top of the automatic placement. 0 = the card centre sits on the drop shadow, 0.05 = slightly lower, negative lifts it.");
 
             flatImmortalDrops = configuration.getBoolean(
                 "flatImmortalDrops",
