@@ -22,7 +22,8 @@ import org.lwjgl.opengl.GL11;
  */
 public final class FlatBurst {
 
-    private static final int RAYS = 16;
+    /** Number of rays in the star. Avaritia Expanded's own star is denser; ten reads better at card size. */
+    private static final int RAYS = 10;
 
     private FlatBurst() {}
 

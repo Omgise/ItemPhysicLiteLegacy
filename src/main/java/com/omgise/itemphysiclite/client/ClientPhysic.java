@@ -87,39 +87,10 @@ public final class ClientPhysic {
         return speedSquared > FLIGHT_SPEED_SQUARED;
     }
 
-    // ====================== TEMPORARY TUMBLE TRACE - NOT FOR RELEASE ======================
-    private static final boolean TRACE = Boolean.getBoolean("itemphysiclite.debug");
-    private static final java.util.Set<String> TRACE_SEEN = new java.util.HashSet<>();
-
-    private static void debugTumble(EntityItem item) {
-        if (!TRACE) {
-            return;
-        }
-        String key = item.getEntityId() + ":" + item.worldObj.getTotalWorldTime();
-        if (TRACE_SEEN.size() > 4000 || !TRACE_SEEN.add(key)) {
-            return;
-        }
-        org.apache.logging.log4j.LogManager.getLogger("ItemPhysicLite/Tumble")
-            .info(
-                "TUMBLE {} g={} y={} dY={} m=({},{},{}) moving={} pitch={} yaw={}",
-                item.getEntityItem(),
-                item.onGround,
-                item.posY,
-                item.posY - item.prevPosY,
-                item.motionX,
-                item.motionY,
-                item.motionZ,
-                isInFlight(item),
-                item.rotationPitch,
-                item.rotationYaw);
-    }
-    // ==================== END TEMPORARY TUMBLE TRACE ====================
-
     public static void applyRotations(EntityItem item) {
         if (item.worldObj == null || !Config.enabled) {
             return;
         }
-        debugTumble(item);
         if (item.onGround || !isInFlight(item)) {
             item.rotationPitch = 0.0F;
             return;
