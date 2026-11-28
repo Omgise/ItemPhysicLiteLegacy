@@ -340,13 +340,29 @@ public final class Config {
             return null;
         }
         // A model whose length depends on NBT (Thaumcraft's wands swap the rod, and the rod sets the length) needs one
-        // entry per variant: "registryname|rod". Fall back to the plain name for everything else.
+        // entry per variant: "registryname|rod", where the rod may contain '*' ("|*_staff"). Fall back to the plain
+        // name for everything else.
         String variant = stack.hasTagCompound() ? stack.getTagCompound()
             .getString("rod") : "";
         if (!variant.isEmpty()) {
             float[] specific = FLAT_MODEL_CENTRE.get(name + "|" + variant);
             if (specific != null) {
                 return specific;
+            }
+            for (java.util.Map.Entry<String, float[]> entry : FLAT_MODEL_CENTRE.entrySet()) {
+                String key = entry.getKey();
+                int bar = key.indexOf('|');
+                if (bar < 0 || !key.startsWith(name)) {
+                    continue;
+                }
+                String pattern = key.substring(bar + 1);
+                int star = pattern.indexOf('*');
+                if (star < 0) {
+                    continue;
+                }
+                if (variant.startsWith(pattern.substring(0, star)) && variant.endsWith(pattern.substring(star + 1))) {
+                    return entry.getValue();
+                }
             }
         }
         return FLAT_MODEL_CENTRE.get(name);
