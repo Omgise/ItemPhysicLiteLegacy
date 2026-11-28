@@ -56,10 +56,11 @@ public abstract class MixinRenderImmortalDrop {
 
         float bob = MathHelper.sin(((float) item.age + partialTicks) / 10.0F + item.hoverStart) * 0.1F + 0.1F;
 
-        // Avaritia Expanded draws the burst flat, but centred at "y + bob + 0.15" (it assumes the item stands upright
-        // and bobs). Centre it on the entity itself instead, which is where the flat card lies, and undo the offset
-        // before the item is drawn so nothing else is shifted.
-        float offset = bob + 0.15F;
+        // Avaritia Expanded draws the burst flat but centred at "y + bob + 0.15" (it assumes an upright, bobbing item).
+        // Cancel the bob and the height is configurable, so the star can be aligned with whatever the item model's
+        // visual centre is; undo the offset before the item is drawn so nothing else is shifted.
+        // Star world Y = y + bob + 0.15 - offset, so this offset puts it at y + immortalBurstHeight.
+        float offset = bob + 0.15F - Config.immortalBurstHeight;
         this.itemphysiclite$burstBob = offset;
         GL11.glTranslatef(0.0F, -offset, 0.0F);
         this.itemphysiclite$burstPushed = true;

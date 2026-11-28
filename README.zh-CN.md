@@ -68,7 +68,8 @@ Minecraft **1.7.10 / Forge** 的掉落物物理「轻量版」。
 | `itemDropSound` | `step.cloth` | 兜底的落地音效 |
 | `itemFallSoundVolume` | `0.4` | 落地音效音量 |
 | `flatCustomEntityRenderers` | `true` | 让其它模组的 3D 掉落物模型也平躺 |
-| `flatImmortalDrops` | `true` | 让 Avaritia Expanded 不朽掉落物的光束跟着物品一起平躺 |
+| `flatImmortalDrops` | `true` | 处理 Avaritia Expanded 不朽掉落物的光束（抵消它的上下浮动） |
+| `immortalBurstHeight` | `0.15` | 光束相对物品的高度；`0.15` 与模组原值一致，觉得偏高可试 `0` |
 | `vanillaRendered` | 空 | 物品注册名列表（如 `minecraft:ender_pearl`），列表内的物品保持原版姿势 |
 
 ### 配置升级

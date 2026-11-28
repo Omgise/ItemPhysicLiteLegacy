@@ -45,6 +45,9 @@ public final class Config {
     /** Multiplier for the spin / tumble animation. {@code 0} freezes items in their resting pose. */
     public static float rotationSpeed = 1.0F;
 
+    /** Extra height (blocks) of Avaritia Expanded's burst above the dropped item; 0.15 is what that mod uses. */
+    public static float immortalBurstHeight = 0.15F;
+
     /** Lay Avaritia Expanded's immortal-drop burst flat together with the item. */
     public static boolean flatImmortalDrops = true;
 
@@ -106,6 +109,14 @@ public final class Config {
                 0.0F,
                 5.0F,
                 "Multiplier for the spin/tumble animation. 0 = items never move, 1 = default.");
+
+            immortalBurstHeight = configuration.getFloat(
+                "immortalBurstHeight",
+                Configuration.CATEGORY_GENERAL,
+                immortalBurstHeight,
+                -1.0F,
+                1.0F,
+                "Height (in blocks) of Avaritia Expanded's immortal-drop burst above the item. 0.15 is what that mod uses; 0 puts the star exactly at the item's position.");
 
             flatImmortalDrops = configuration.getBoolean(
                 "flatImmortalDrops",
