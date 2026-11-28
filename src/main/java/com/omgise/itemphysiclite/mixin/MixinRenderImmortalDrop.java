@@ -18,16 +18,14 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.omgise.itemphysiclite.Config;
-import com.omgise.itemphysiclite.client.ClientPhysic;
 
 /**
- * Lays Avaritia Expanded's "immortal drop" burst flat together with the item.
+ * Keeps Avaritia Expanded's "immortal drop" burst still while the item itself lies flat.
  *
  * <p>
- * {@code RenderImmortalDrop} draws a world-space burst around the item and only then calls
- * {@code super.doRender}. This mixin wraps that burst in our flat pose (rotated around the burst's own centre, dropped
- * to the item's position) and pops the matrix again before the item itself is drawn, so the item goes through the
- * normal lite pose while the burst lies in the same plane.
+ * {@code RenderImmortalDrop} already draws the burst flat on the ground; the only thing that does not match our pose
+ * is the vanilla bobbing it adds to the burst's height, so this mixin cancels exactly that offset around the burst and
+ * restores it again before {@code super.doRender} draws the item.
  *
  * <p>
  * The target is addressed by name, so the mixin simply never applies when Avaritia Expanded is not installed.
@@ -39,6 +37,9 @@ public abstract class MixinRenderImmortalDrop {
 
     @Unique
     private boolean itemphysiclite$burstPushed;
+
+    @Unique
+    private float itemphysiclite$burstBob;
 
     @Inject(method = "func_76986_a", at = @At("HEAD"), remap = false)
     private void itemphysiclite$pushBurstPose(EntityItem item, double x, double y, double z, float yaw,
@@ -54,14 +55,12 @@ public abstract class MixinRenderImmortalDrop {
         }
 
         float bob = MathHelper.sin(((float) item.age + partialTicks) / 10.0F + item.hoverStart) * 0.1F + 0.1F;
-        double burstY = y + bob + 0.15D;
 
-        // The burst translates to (x, burstY, z) itself; undo that, rotate around it, then move the result to the
-        // entity's position so the flat burst sits where the flat item is.
-        GL11.glPushMatrix();
-        GL11.glTranslated(-x, -burstY, -z);
-        ClientPhysic.applyBurstPose(item);
-        GL11.glTranslated(x, y, z);
+        // Avaritia Expanded already draws the burst flat on the ground; the only thing that does not match the flat
+        // item is the vanilla bobbing it adds to the burst's height. Cancel exactly that, and undo it again before the
+        // item is drawn, so the burst sits still and everything else stays untouched.
+        this.itemphysiclite$burstBob = bob;
+        GL11.glTranslatef(0.0F, -bob, 0.0F);
         this.itemphysiclite$burstPushed = true;
     }
 
@@ -75,7 +74,7 @@ public abstract class MixinRenderImmortalDrop {
     private void itemphysiclite$popBurstPose(EntityItem item, double x, double y, double z, float yaw,
         float partialTicks, CallbackInfo ci) {
         if (this.itemphysiclite$burstPushed) {
-            GL11.glPopMatrix();
+            GL11.glTranslatef(0.0F, this.itemphysiclite$burstBob, 0.0F);
             this.itemphysiclite$burstPushed = false;
         }
     }
