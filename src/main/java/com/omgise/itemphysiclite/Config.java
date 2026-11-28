@@ -34,7 +34,7 @@ import net.minecraftforge.common.config.Property;
 public final class Config {
 
     /** Incremented whenever the options change in a way that needs a migration. */
-    private static final int CONFIG_VERSION = 2;
+    private static final int CONFIG_VERSION = 3;
 
     /** Sound category name, kept out of the method bodies so the migration can address it too. */
     private static final String CATEGORY_SOUND = "sound";
@@ -212,6 +212,16 @@ public final class Config {
             for (String removed : new String[] { "showPickupTooltip", "customThrow", "showPowerText",
                 "throwPowerTickCoefficient", "throwPowerMax" }) {
                 general.remove(removed);
+            }
+        }
+
+        if (from < 3) {
+            // v1.4.5 shipped 0.15 as the default height for the Avaritia Expanded burst; the flat pose needs 0 so the
+            // star sits on the item. Only touch files that still carry that default.
+            Property height = general.get("immortalBurstHeight");
+            if (height != null && Math.abs(height.getDouble() - 0.15D) < 0.001D) {
+                height.set("0.0");
+                immortalBurstHeight = 0.0F;
             }
         }
 
