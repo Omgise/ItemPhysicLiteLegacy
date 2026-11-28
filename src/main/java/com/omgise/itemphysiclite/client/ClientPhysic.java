@@ -222,9 +222,8 @@ public final class ClientPhysic {
      *
      * <p>
      * Used by the custom-renderer path, where the vanilla age-based rotation has already been zeroed by the mixin, so
-     * only the flat pose has to be prepended. Mirrors the 2D branch of {@code MixinRenderItem}, except that a mod's own
-     * dropped-item renderer centres its model itself: vanilla's hover lift does not apply, and the shadow drop is the
-     * only vertical correction.
+     * only the flat pose has to be prepended. Mirrors the 2D branch of {@code MixinRenderItem}, with the shadow drop
+     * plus the renderer's own card offset cancelled at the end.
      */
     public static void applyFlatPose(EntityItem item) {
         GL11.glTranslatef(0.0F, -droppedModelDropBlocks(), 0.0F);
@@ -232,5 +231,12 @@ public final class ClientPhysic {
         GL11.glRotatef(item.rotationYaw, 0.0F, 0.0F, 1.0F);
         applyRotations(item);
         GL11.glRotatef(item.rotationPitch, 1.0F, 0.0F, 0.0F);
+        // Avaritia's CosmicItemRenderer draws an ENTITY item as a 0..1 card too, centred with
+        // glTranslatef(-0.5, 0, 0) - it centres the card along its width but leaves the 0..1 height, so the card's
+        // centre sits half a card above the entity. Forge scales the hook's matrix by 0.5 before calling the renderer
+        // (it is not a BLOCK_3D renderer), so that half card is 0.25 blocks - and once the card lies flat it is a
+        // sideways shove, exactly the bug 5.125 describes. Cancel it in the flat frame; our translate happens before
+        // Forge's scale, so it is in blocks.
+        GL11.glTranslatef(0.0F, -0.25F, 0.0F);
     }
 }
