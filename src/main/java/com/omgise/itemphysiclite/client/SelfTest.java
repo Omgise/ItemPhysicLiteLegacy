@@ -141,7 +141,7 @@ public final class SelfTest {
             minecraft.thePlayer.rotationPitch = 35.0F;
             // Pin the eye position too, so a scene built next to a leftover save (or a player still settling) does not
             // change the camera between runs - measurements of screen offsets are worthless if the view moves.
-            if ("wand".equals(scene())) {
+            if ("wand".equals(scene()) || "empty".equals(scene())) {
                 // Straight down onto the wand: the ground plane is then perpendicular to the view, so a screen offset
                 // converts to blocks one to one instead of being foreshortened by the camera angle.
                 minecraft.thePlayer.setPosition(this.baseX + 0.5D, GROUND_Y + 3.2D, this.baseZ + 0.5D - 3.5D);
@@ -238,7 +238,7 @@ public final class SelfTest {
         }
 
         // The wand scene is measured by centroid, so it must contain nothing else that the pixel masks could pick up.
-        if ("wand".equals(scene())) {
+        if ("wand".equals(scene()) || "empty".equals(scene())) {
             return;
         }
 
@@ -347,6 +347,11 @@ public final class SelfTest {
     private static ItemStack[] sceneStacks() {
         String scene = scene();
 
+        if ("empty".equals(scene)) {
+            // Baseline frame for measuring: same pinned camera, nothing dropped, so differencing shows the silhouette.
+            return new ItemStack[0];
+        }
+
         if ("avaritia".equals(scene)) {
             return new ItemStack[] { new ItemStack(avaritiaItem("Infinity_Sword")),
                 new ItemStack(avaritiaItem("Infinity_Pickaxe")), new ItemStack(avaritiaItem("Infinity_Bow")),
@@ -388,7 +393,7 @@ public final class SelfTest {
                 LOG.warn("SELFTEST: Thaumcraft:WandCasting is not registered, falling back to diamond");
                 return new ItemStack[] { new ItemStack(Items.diamond) };
             }
-            return new ItemStack[] { new ItemStack(wand) };
+            return new ItemStack[] { wandStack(wand) };
         }
 
         ItemStack enchantedSword = new ItemStack(Items.diamond_sword);
@@ -397,6 +402,40 @@ public final class SelfTest {
         return new ItemStack[] { new ItemStack(Items.wooden_sword), new ItemStack(Blocks.stone),
             new ItemStack(Items.potionitem, 1, 16421), new ItemStack(Items.arrow, 5), new ItemStack(Items.diamond),
             enchantedSword };
+    }
+
+    /**
+     * Builds the wand the measurement scene drops, optionally with a specific rod.
+     *
+     * <p>
+     * {@code -Ditemphysiclite.selftest.rod=wood} picks the rod through Thaumcraft's own API, because the rod is what
+     * decides the model's length - and therefore how far the model's middle sits from the entity.
+     */
+    private static ItemStack wandStack(net.minecraft.item.Item wand) {
+        ItemStack stack = new ItemStack(wand);
+        try {
+            // Thaumcraft is a runtime dependency only, so its API is reached reflectively (same as tinkersTool).
+            Class<?> rodType = Class.forName("thaumcraft.api.wands.WandRod");
+            java.util.Map<?, ?> rods = (java.util.Map<?, ?>) rodType.getField("rods")
+                .get(null);
+            LOG.info("SELFTEST: wand rods = {}", rods.keySet());
+            String rodTag = System.getProperty("itemphysiclite.selftest.rod");
+            if (rodTag == null) {
+                return stack;
+            }
+            Object rod = rods.get(rodTag);
+            if (rod == null) {
+                LOG.warn("SELFTEST: unknown wand rod '{}'", rodTag);
+                return stack;
+            }
+            wand.getClass()
+                .getMethod("setRod", ItemStack.class, rodType)
+                .invoke(wand, stack, rod);
+            LOG.info("SELFTEST: wand rod = {}", rodTag);
+        } catch (Throwable e) {
+            LOG.warn("SELFTEST: could not set the wand rod", e);
+        }
+        return stack;
     }
 
     private void tossSword(Minecraft minecraft) {

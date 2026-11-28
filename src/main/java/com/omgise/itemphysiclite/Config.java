@@ -336,7 +336,20 @@ public final class Config {
             return null;
         }
         String name = Item.itemRegistry.getNameForObject(stack.getItem());
-        return name == null ? null : FLAT_MODEL_CENTRE.get(name);
+        if (name == null) {
+            return null;
+        }
+        // A model whose length depends on NBT (Thaumcraft's wands swap the rod, and the rod sets the length) needs one
+        // entry per variant: "registryname|rod". Fall back to the plain name for everything else.
+        String variant = stack.hasTagCompound() ? stack.getTagCompound()
+            .getString("rod") : "";
+        if (!variant.isEmpty()) {
+            float[] specific = FLAT_MODEL_CENTRE.get(name + "|" + variant);
+            if (specific != null) {
+                return specific;
+            }
+        }
+        return FLAT_MODEL_CENTRE.get(name);
     }
 
     public static boolean isFlatCustomRenderer(ItemStack stack) {
