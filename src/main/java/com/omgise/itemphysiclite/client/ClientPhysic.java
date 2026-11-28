@@ -64,27 +64,63 @@ public final class ClientPhysic {
     private ClientPhysic() {}
 
     /**
-     * Squared speed under which a dropped item counts as resting, in blocks per tick (0.01 blocks/tick).
+     * Squared speed above which a dropped item counts as flying and should tumble, in (blocks/tick)^2.
      *
      * <p>
-     * Used instead of "did {@code posY} change since the last tick", because that test lies in two situations that
-     * both leave the item spinning forever: entities whose {@code prevPosY} is never maintained (client-side spawned
-     * drops, some modded items) always look like they moved, and modded drops that float keep changing {@code posY}
-     * while standing still on screen. Reading the entity's own motion is stable in both cases.
+     * Two things this threshold deliberately excludes:
+     *
+     * <ul>
+     * <li>{@code prevPosY} comparisons - entities whose {@code prevPosY} is never maintained (client-side spawned
+     * drops, some modded item entities) always look like they moved, and modded drops that float keep changing
+     * {@code posY} while standing still on screen;</li>
+     * <li>short hops. An item that is pushed (walked into, squeezed by another drop) leaves the ground for one to
+     * three frames at a measured 0.039-0.118 blocks/tick. Tumbling on those makes the card snap 40-77 degrees and
+     * fall back flat, which reads as a twitch on every item, vanilla ones included. Real flight in the same session
+     * measured 0.231-0.486, so 0.03 (|v| = 0.17) sits between the two clusters with room on both sides.</li>
+     * </ul>
      */
-    private static final double REST_SPEED_SQUARED = 1.0E-4;
+    private static final double FLIGHT_SPEED_SQUARED = 0.03;
 
-    /** Whether the item is still travelling, and therefore should be tumbling. */
-    public static boolean isMoving(EntityItem item) {
+    /** Whether the item is travelling fast enough to be tumbling rather than resting or being nudged. */
+    public static boolean isInFlight(EntityItem item) {
         double speedSquared = item.motionX * item.motionX + item.motionY * item.motionY + item.motionZ * item.motionZ;
-        return speedSquared > REST_SPEED_SQUARED;
+        return speedSquared > FLIGHT_SPEED_SQUARED;
     }
+
+    // ====================== TEMPORARY TUMBLE TRACE - NOT FOR RELEASE ======================
+    private static final boolean TRACE = Boolean.getBoolean("itemphysiclite.debug");
+    private static final java.util.Set<String> TRACE_SEEN = new java.util.HashSet<>();
+
+    private static void debugTumble(EntityItem item) {
+        if (!TRACE) {
+            return;
+        }
+        String key = item.getEntityId() + ":" + item.worldObj.getTotalWorldTime();
+        if (TRACE_SEEN.size() > 4000 || !TRACE_SEEN.add(key)) {
+            return;
+        }
+        org.apache.logging.log4j.LogManager.getLogger("ItemPhysicLite/Tumble")
+            .info(
+                "TUMBLE {} g={} y={} dY={} m=({},{},{}) moving={} pitch={} yaw={}",
+                item.getEntityItem(),
+                item.onGround,
+                item.posY,
+                item.posY - item.prevPosY,
+                item.motionX,
+                item.motionY,
+                item.motionZ,
+                isInFlight(item),
+                item.rotationPitch,
+                item.rotationYaw);
+    }
+    // ==================== END TEMPORARY TUMBLE TRACE ====================
 
     public static void applyRotations(EntityItem item) {
         if (item.worldObj == null || !Config.enabled) {
             return;
         }
-        if (item.onGround || !isMoving(item)) {
+        debugTumble(item);
+        if (item.onGround || !isInFlight(item)) {
             item.rotationPitch = 0.0F;
             return;
         }

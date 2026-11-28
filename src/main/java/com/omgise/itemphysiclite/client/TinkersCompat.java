@@ -92,6 +92,11 @@ public final class TinkersCompat {
             .bindTexture(
                 stack.getItemSpriteNumber() == 0 ? TextureMap.locationBlocksTexture : TextureMap.locationItemsTexture);
         GL11.glScalef(0.5F, 0.5F, 0.5F);
+        // FlexibleToolRenderer draws an ENTITY tool with vanilla's own card offset, glTranslatef(-0.5, -0.25, 0) (see
+        // its bytecode at offset 387-392): -0.5 centres the 0..1 model along its width, -0.25 is the hover. Applied
+        // after our flat rotation that hover is a sideways shove, so cancel it here, in the same (scaled) frame the
+        // renderer will apply it in.
+        ClientPhysic.applyCardCentreOffset();
         renderer.renderItem(IItemRenderer.ItemRenderType.ENTITY, stack, RENDER_BLOCKS, item);
     }
 }
