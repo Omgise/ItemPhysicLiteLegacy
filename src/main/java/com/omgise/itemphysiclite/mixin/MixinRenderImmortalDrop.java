@@ -9,27 +9,21 @@ package com.omgise.itemphysiclite.mixin;
 
 import net.minecraft.entity.item.EntityItem;
 
-import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.lkust.avaritiaexpanded.client.render.RenderImmortalDrop;
 import com.omgise.itemphysiclite.Config;
-import com.omgise.itemphysiclite.client.FlatBurst;
 
 /**
- * Replaces Avaritia Expanded's "immortal drop" burst with a flat one that follows the item.
+ * Hides Avaritia Expanded's "immortal drop" burst while the lite pose is active.
  *
  * <p>
- * The mod draws a star that is authored flat in world space but anchored at its own {@code bob + 0.15}, so it never
- * matches the lite card. Its {@code drawBurst} is swallowed and {@link FlatBurst} draws a flat star on the card's
- * plane at the card's centre instead. The custom star is emitted <b>before</b> the item is drawn, while the matrix is
- * still the clean entity frame - drawing it afterwards picks up the transforms the item renderer left behind.
+ * The mod anchors the star at its own {@code y + bob + 0.15} and draws it in a frame that does not follow the flat
+ * card, so it can never be made to sit on the item from the outside. Rather than showing a star that is visibly
+ * detached, the burst is suppressed; set {@code flatImmortalDrops=false} to get the mod's own burst back.
  *
  * <p>
  * The target is addressed by name, so the mixin simply never applies when Avaritia Expanded is not installed.
@@ -37,35 +31,8 @@ import com.omgise.itemphysiclite.client.FlatBurst;
 @Mixin(targets = "com.lkust.avaritiaexpanded.client.render.RenderImmortalDrop", remap = false)
 public abstract class MixinRenderImmortalDrop {
 
-    /** Vanilla's 2D card is drawn {@code 0.0625 + 0.021875} along its local normal. */
-    private static final double CARD_OFFSET = 0.0625D + 0.021875D;
-
-    /** Colour resolved by the mod on the previous frame (its own resolve runs after this point). */
-    @Unique
-    private int itemphysiclite$burstColor = 0xFFFFFF;
-
     @Shadow(remap = false)
     private void drawBurst(EntityItem item, double x, double y, double z, float partialTicks, int color) {}
-
-    @Inject(method = "func_76986_a", at = @At("HEAD"), remap = false)
-    private void itemphysiclite$flatBurst(EntityItem item, double x, double y, double z, float yaw, float partialTicks,
-        CallbackInfo ci) {
-        if (!Config.enabled || !Config.flatImmortalDrops || item == null) {
-            return;
-        }
-
-        double yawRad = Math.toRadians(item.rotationYaw);
-        double pitchRad = Math.toRadians(item.rotationPitch);
-        double dx = CARD_OFFSET * Math.sin(yawRad);
-        double dy = -CARD_OFFSET * Math.cos(yawRad) * Math.cos(pitchRad);
-        double dz = -CARD_OFFSET * Math.cos(yawRad) * Math.sin(pitchRad);
-
-        GL11.glPushMatrix();
-        GL11.glTranslated(x + dx, y + dy + Config.immortalBurstHeight, z + dz);
-        GL11.glRotatef(item.rotationYaw, 0.0F, 1.0F, 0.0F);
-        FlatBurst.render(item, this.itemphysiclite$burstColor, partialTicks);
-        GL11.glPopMatrix();
-    }
 
     @Redirect(
         method = "func_76986_a",
@@ -73,13 +40,10 @@ public abstract class MixinRenderImmortalDrop {
             value = "INVOKE",
             target = "Lcom/lkust/avaritiaexpanded/client/render/RenderImmortalDrop;drawBurst(Lnet/minecraft/entity/item/EntityItem;DDDFI)V"),
         remap = false)
-    private void itemphysiclite$takeOverBurst(RenderImmortalDrop self, EntityItem item, double x, double y, double z,
+    private void itemphysiclite$hideBurst(RenderImmortalDrop self, EntityItem item, double x, double y, double z,
         float partialTicks, int color) {
         if (!Config.enabled || !Config.flatImmortalDrops) {
             this.drawBurst(item, x, y, z, partialTicks, color);
-            return;
         }
-        // Remember the colour the mod resolved for the next frame; its own star is not drawn.
-        this.itemphysiclite$burstColor = color;
     }
 }
