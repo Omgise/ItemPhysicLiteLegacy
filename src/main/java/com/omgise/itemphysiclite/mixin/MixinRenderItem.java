@@ -153,6 +153,10 @@ public abstract class MixinRenderItem extends Render {
             GL11.glRotatef(item.rotationYaw, 0.0F, 0.0F, 1.0F);
             ClientPhysic.applyRotations(item);
             GL11.glRotatef(item.rotationPitch, 1.0F, 0.0F, 0.0F);
+            // Vanilla offsets the quad along its local normal (card thickness + spacing) so it looks 3D; with the card
+            // lying flat that offset pushes it below the entity. Cancel it so the card centre sits on the entity,
+            // where the drop shadow is drawn.
+            GL11.glTranslatef(0.0F, 0.0F, -(0.0625F + 0.021875F));
         }
     }
 
@@ -176,6 +180,7 @@ public abstract class MixinRenderItem extends Render {
             GL11.glRotatef(item.rotationYaw, 0.0F, 0.0F, 1.0F);
             ClientPhysic.applyRotations(item);
             GL11.glRotatef(item.rotationPitch, 1.0F, 0.0F, 0.0F);
+            GL11.glTranslatef(0.0F, 0.0F, -0.0625F);
         }
     }
 }
