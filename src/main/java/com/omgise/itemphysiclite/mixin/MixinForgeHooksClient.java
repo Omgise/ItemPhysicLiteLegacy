@@ -92,6 +92,6 @@ public abstract class MixinForgeHooksClient {
         if (!(entity.prevPosY != entity.posY || entity.onGround)) {
             return;
         }
-        ClientPhysic.applyFlatPose(entity);
+        ClientPhysic.applyFlatPose(entity, renderer);
     }
 }

@@ -189,6 +189,36 @@ public final class ClientPhysic {
     }
 
     /**
+     * Horizontal shove left behind by a custom renderer's own card offset, in blocks.
+     *
+     * <p>
+     * Every mod's {@code IItemRenderer} that draws an ENTITY item does its own centring, and those centrings differ, so
+     * one constant cannot serve them all:
+     *
+     * <ul>
+     * <li>Avaritia's {@code CosmicItemRenderer} centres the 0..1 card in x only ({@code glTranslatef(-0.5, 0, 0)}) and
+     * leaves the height, so the card centre ends half a card - 0.25 blocks at the hook's 0.5 scale - off the
+     * entity;</li>
+     * <li>Thaumcraft's item renderers only rotate (checked in the bytecode: no {@code glTranslatef} at all), so their
+     * models are already centred and nothing may be cancelled;</li>
+     * <li>everything else is assumed to have copied vanilla's {@code renderDroppedItem}, whose {@code (-0.5, -0.25)}
+     * hover is 0.125 blocks once the 0.5 scale is applied.</li>
+     * </ul>
+     */
+    public static float centreOffsetFor(net.minecraftforge.client.IItemRenderer renderer) {
+        String name = renderer == null ? ""
+            : renderer.getClass()
+                .getName();
+        if ("fox.spiteful.avaritia.render.CosmicItemRenderer".equals(name)) {
+            return 0.25F;
+        }
+        if (name.startsWith("thaumcraft.client.renderers.item.")) {
+            return 0.0F;
+        }
+        return 0.125F;
+    }
+
+    /**
      * Applies the lite pose (lay flat, entity yaw, tumble) to the current matrix.
      *
      * <p>
@@ -196,18 +226,13 @@ public final class ClientPhysic {
      * only the flat pose has to be prepended. Mirrors the 2D branch of {@code MixinRenderItem}, with the shadow drop
      * plus the renderer's own card offset cancelled at the end.
      */
-    public static void applyFlatPose(EntityItem item) {
+    public static void applyFlatPose(EntityItem item, net.minecraftforge.client.IItemRenderer renderer) {
         GL11.glTranslatef(0.0F, -droppedModelDropBlocks(), 0.0F);
         GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F);
         GL11.glRotatef(item.rotationYaw, 0.0F, 0.0F, 1.0F);
         applyRotations(item);
         GL11.glRotatef(item.rotationPitch, 1.0F, 0.0F, 0.0F);
-        // Avaritia's CosmicItemRenderer draws an ENTITY item as a 0..1 card too, centred with
-        // glTranslatef(-0.5, 0, 0) - it centres the card along its width but leaves the 0..1 height, so the card's
-        // centre sits half a card above the entity. Forge scales the hook's matrix by 0.5 before calling the renderer
-        // (it is not a BLOCK_3D renderer), so that half card is 0.25 blocks - and once the card lies flat it is a
-        // sideways shove, exactly the bug 5.125 describes. Cancel it in the flat frame; our translate happens before
-        // Forge's scale, so it is in blocks.
-        GL11.glTranslatef(0.0F, -0.25F, 0.0F);
+        // Our translate happens before Forge's 0.5 scale, so this is in blocks.
+        GL11.glTranslatef(0.0F, -centreOffsetFor(renderer), 0.0F);
     }
 }

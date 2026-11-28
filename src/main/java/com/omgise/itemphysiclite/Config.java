@@ -141,7 +141,8 @@ public final class Config {
                 Configuration.CATEGORY_GENERAL,
                 new String[] { "Avaritia:Infinity_Sword", "Avaritia:Infinity_Shovel", "Avaritia:Infinity_Pickaxe",
                     "Avaritia:Infinity_Axe", "Avaritia:Infinity_Bow", "Avaritia:Infinity_Helm",
-                    "Avaritia:Infinity_Chest", "Avaritia:Infinity_Pants", "Avaritia:Infinity_Shoes" },
+                    "Avaritia:Infinity_Chest", "Avaritia:Infinity_Pants", "Avaritia:Infinity_Shoes",
+                    "Thaumcraft:WandCasting", "Thaumcraft:ItemThaumometer" },
                 "Item registry names whose mod-provided 3D dropped model should be laid flat like a normal item, one per line (e.g. Avaritia:Infinity_Sword). A line may contain one '*' to cover a whole mod (e.g. Thaumcraft:*). Items that are not listed keep the pose their own renderer chooses; run with -Ditemphysiclite.debug=true to log the names of items that have their own dropped-item renderer.");
             FLAT_RENDERER_ITEMS.clear();
             FLAT_RENDERER_ITEMS.addAll(Arrays.asList(flatItems));
