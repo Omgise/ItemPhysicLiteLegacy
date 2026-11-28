@@ -46,6 +46,9 @@ public final class Config {
     public static float rotationSpeed = 1.0F;
 
     /** Lay the models of mod-provided 3D dropped-item renderers flat too (Avaritia, ...). */
+    /** How far the flat card is pushed down towards the block top, to line it up with the vanilla drop shadow. */
+    public static float flatCardSink = 0.125F;
+
     /** Replace Avaritia Expanded's immortal-drop burst with a flat one that follows the item. */
     public static boolean flatImmortalDrops = true;
 
@@ -110,6 +113,14 @@ public final class Config {
                 0.0F,
                 5.0F,
                 "Multiplier for the spin/tumble animation. 0 = items never move, 1 = default.");
+
+            flatCardSink = configuration.getFloat(
+                "flatCardSink",
+                Configuration.CATEGORY_GENERAL,
+                flatCardSink,
+                -0.5F,
+                0.5F,
+                "How far (in blocks) the flat card is pushed down. 0 = entity position, 0.125 = block top, i.e. where the drop shadow is drawn.");
 
             flatImmortalDrops = configuration.getBoolean(
                 "flatImmortalDrops",

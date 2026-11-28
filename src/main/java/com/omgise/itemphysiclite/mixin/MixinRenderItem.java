@@ -149,6 +149,8 @@ public abstract class MixinRenderItem extends Render {
         // Same rule as ItemPhysic: only moving or grounded items get the flat pose. Static items that are not on the
         // ground (Thaumcraft pedestals, display blocks, ...) keep the vanilla upright card instead of lying down.
         if (item.prevPosY != item.posY || item.onGround) {
+            // Optional sink towards the block top, so the card visually sits where the drop shadow is drawn.
+            GL11.glTranslatef(0.0F, -Config.flatCardSink, 0.0F);
             GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F);
             GL11.glRotatef(item.rotationYaw, 0.0F, 0.0F, 1.0F);
             ClientPhysic.applyRotations(item);
@@ -176,6 +178,8 @@ public abstract class MixinRenderItem extends Render {
         }
         GL11.glRotatef(-(180.0F - this.renderManager.playerViewY), 0.0F, 1.0F, 0.0F);
         if (item.prevPosY != item.posY || item.onGround) {
+            // Optional sink towards the block top, so the card visually sits where the drop shadow is drawn.
+            GL11.glTranslatef(0.0F, -Config.flatCardSink, 0.0F);
             GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F);
             GL11.glRotatef(item.rotationYaw, 0.0F, 0.0F, 1.0F);
             ClientPhysic.applyRotations(item);
