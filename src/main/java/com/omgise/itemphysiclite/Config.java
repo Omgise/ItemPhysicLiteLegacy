@@ -46,6 +46,12 @@ public final class Config {
     public static float rotationSpeed = 1.0F;
 
     /** Lay the models of mod-provided 3D dropped-item renderers flat too (Avaritia, ...). */
+    /** Replace Avaritia Expanded's immortal-drop burst with a flat one that follows the item. */
+    public static boolean flatImmortalDrops = true;
+
+    /** Extra height (blocks) of the flat burst above the card centre. */
+    public static float immortalBurstHeight = 0.0F;
+
     /** Item registry names whose mod-provided 3D dropped model is laid flat like a normal item. */
     private static final Set<String> FLAT_RENDERER_ITEMS = new HashSet<String>();
 
@@ -104,6 +110,20 @@ public final class Config {
                 0.0F,
                 5.0F,
                 "Multiplier for the spin/tumble animation. 0 = items never move, 1 = default.");
+
+            flatImmortalDrops = configuration.getBoolean(
+                "flatImmortalDrops",
+                Configuration.CATEGORY_GENERAL,
+                flatImmortalDrops,
+                "Replace Avaritia Expanded's immortal-drop burst with a flat one that follows the item.");
+
+            immortalBurstHeight = configuration.getFloat(
+                "immortalBurstHeight",
+                Configuration.CATEGORY_GENERAL,
+                immortalBurstHeight,
+                -1.0F,
+                1.0F,
+                "Extra height (blocks) of the flat burst above the card centre.");
 
             String[] flatItems = configuration.getStringList(
                 "flatRendererItems",
