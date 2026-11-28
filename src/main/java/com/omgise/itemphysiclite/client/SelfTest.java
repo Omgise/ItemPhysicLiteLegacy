@@ -73,6 +73,11 @@ public final class SelfTest {
      * rebuild per attempt. Format {@code "x y"} in blocks, e.g. {@code -Ditemphysiclite.selftest.wandCentre="0 -0.5"}.
      */
     private static void applyCentreOverride() {
+        String hideShadow = System.getProperty("itemphysiclite.selftest.hideShadow");
+        if (hideShadow != null) {
+            Config.hideShadowForOffsetModels = Boolean.parseBoolean(hideShadow);
+            LOG.info("SELFTEST: hideShadowForOffsetModels={}", Config.hideShadowForOffsetModels);
+        }
         String value = System.getProperty("itemphysiclite.selftest.wandCentre");
         if (value == null) {
             return;
@@ -134,6 +139,14 @@ public final class SelfTest {
             // Re-apply every tick: the integrated server likes to push its own look angles back onto the client.
             minecraft.thePlayer.rotationYaw = 180.0F;
             minecraft.thePlayer.rotationPitch = 35.0F;
+            // Pin the eye position too, so a scene built next to a leftover save (or a player still settling) does not
+            // change the camera between runs - measurements of screen offsets are worthless if the view moves.
+            if ("wand".equals(scene())) {
+                minecraft.thePlayer.setPosition(this.baseX + 0.5D, GROUND_Y + 1.62D, this.baseZ + 0.5D);
+                minecraft.thePlayer.motionX = 0.0D;
+                minecraft.thePlayer.motionY = 0.0D;
+                minecraft.thePlayer.motionZ = 0.0D;
+            }
             // Screenshots are taken by an external tool, so do not let a lost-focus pause menu cover the scene.
             if (minecraft.currentScreen instanceof GuiIngameMenu) {
                 minecraft.displayGuiScreen(null);
@@ -218,6 +231,11 @@ public final class SelfTest {
                         z));
             }
             LOG.info("SELFTEST: summoned 2 server-side diamonds for the despawn test");
+        }
+
+        // The wand scene is measured by centroid, so it must contain nothing else that the pixel masks could pick up.
+        if ("wand".equals(scene())) {
+            return;
         }
 
         ItemStack tool = tinkersTool();
@@ -366,7 +384,7 @@ public final class SelfTest {
                 LOG.warn("SELFTEST: Thaumcraft:WandCasting is not registered, falling back to diamond");
                 return new ItemStack[] { new ItemStack(Items.diamond) };
             }
-            return new ItemStack[] { new ItemStack(wand), new ItemStack(wand) };
+            return new ItemStack[] { new ItemStack(wand) };
         }
 
         ItemStack enchantedSword = new ItemStack(Items.diamond_sword);

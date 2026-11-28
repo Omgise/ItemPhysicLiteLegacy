@@ -73,7 +73,7 @@ public final class Config {
     private static final java.util.Map<String, float[]> FLAT_MODEL_CENTRE = new java.util.HashMap<String, float[]>();
 
     /** Whether items with a {@link #FLAT_MODEL_CENTRE} entry skip their drop shadow. */
-    public static boolean hideShadowForOffsetModels = true;
+    public static boolean hideShadowForOffsetModels = false;
 
     /** Whether dropped items disappear after {@link #despawnTicks}. */
     public static boolean enableItemDespawn = true;
