@@ -20,6 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.lkust.avaritiaexpanded.client.render.RenderImmortalDrop;
 import com.omgise.itemphysiclite.Config;
+import com.omgise.itemphysiclite.client.ClientPhysic;
 import com.omgise.itemphysiclite.client.FlatBurst;
 
 /**
@@ -61,7 +62,9 @@ public abstract class MixinRenderImmortalDrop {
         double dz = -CARD_OFFSET * Math.cos(yawRad) * Math.sin(pitchRad);
 
         GL11.glPushMatrix();
-        GL11.glTranslated(x + dx, y + dy + Config.immortalBurstHeight, z + dz);
+        // The item renderer drops the model onto the shadow plane (see ClientPhysic#applyFlatPose), so the burst has to
+        // follow it down or it would hover half a bubble above the item it belongs to.
+        GL11.glTranslated(x + dx, y - ClientPhysic.droppedModelDropBlocks() + dy + Config.immortalBurstHeight, z + dz);
         GL11.glRotatef(item.rotationYaw, 0.0F, 1.0F, 0.0F);
         FlatBurst.render(item, this.itemphysiclite$burstColor, partialTicks);
         GL11.glPopMatrix();

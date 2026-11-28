@@ -63,11 +63,28 @@ public final class ClientPhysic {
 
     private ClientPhysic() {}
 
+    /**
+     * Squared speed under which a dropped item counts as resting, in blocks per tick (0.01 blocks/tick).
+     *
+     * <p>
+     * Used instead of "did {@code posY} change since the last tick", because that test lies in two situations that
+     * both leave the item spinning forever: entities whose {@code prevPosY} is never maintained (client-side spawned
+     * drops, some modded items) always look like they moved, and modded drops that float keep changing {@code posY}
+     * while standing still on screen. Reading the entity's own motion is stable in both cases.
+     */
+    private static final double REST_SPEED_SQUARED = 1.0E-4;
+
+    /** Whether the item is still travelling, and therefore should be tumbling. */
+    public static boolean isMoving(EntityItem item) {
+        double speedSquared = item.motionX * item.motionX + item.motionY * item.motionY + item.motionZ * item.motionZ;
+        return speedSquared > REST_SPEED_SQUARED;
+    }
+
     public static void applyRotations(EntityItem item) {
         if (item.worldObj == null || !Config.enabled) {
             return;
         }
-        if (item.onGround || item.prevPosY == item.posY) {
+        if (item.onGround || !isMoving(item)) {
             item.rotationPitch = 0.0F;
             return;
         }
@@ -132,14 +149,32 @@ public final class ClientPhysic {
     }
 
     /**
+     * How far a mod-drawn 3D dropped model has to be pushed down to sit where the drop shadow is.
+     *
+     * <p>
+     * Unlike the 2D card, a model is authored around the entity origin and has no known thickness, so there is no
+     * "lowest face" to rest on the ground: dropping the model by {@link #SHADOW_DROP_BLOCKS} puts its centre on the
+     * shadow plane, which is the same invariant the card path keeps horizontally. Thin tool models end up looking like
+     * they lie on the ground.
+     *
+     * <p>
+     * Emit this <em>before</em> the flat rotations, where the local +Y axis still points at the sky.
+     */
+    public static float droppedModelDropBlocks() {
+        return SHADOW_DROP_BLOCKS + Config.flatCardSink;
+    }
+
+    /**
      * Applies the lite pose (lay flat, entity yaw, tumble) to the current matrix.
      *
      * <p>
      * Used by the custom-renderer path, where the vanilla age-based rotation has already been zeroed by the mixin, so
      * only the flat pose has to be prepended. Mirrors the 2D branch of {@code MixinRenderItem}, except that a mod's own
-     * dropped-item renderer centres its model itself, so neither vanilla's hover lift nor the shadow drop applies.
+     * dropped-item renderer centres its model itself: vanilla's hover lift does not apply, and the shadow drop is the
+     * only vertical correction.
      */
     public static void applyFlatPose(EntityItem item) {
+        GL11.glTranslatef(0.0F, -droppedModelDropBlocks(), 0.0F);
         GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F);
         GL11.glRotatef(item.rotationYaw, 0.0F, 0.0F, 1.0F);
         applyRotations(item);

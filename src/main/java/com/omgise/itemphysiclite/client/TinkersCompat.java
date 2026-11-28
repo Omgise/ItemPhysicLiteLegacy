@@ -69,6 +69,10 @@ public final class TinkersCompat {
      * the ground. Mirrors ItemPhysic's {@code TC_Compat} patch.
      */
     public static void renderFlat(EntityItem item, IItemRenderer renderer, ItemStack stack) {
+        // Sit the tool where the drop shadow is: posY is the centre of the EntityItem, the shadow lies one eighth of a
+        // block lower, on the block top. Emitted first so it is a plain vertical shift.
+        GL11.glTranslatef(0.0F, -ClientPhysic.droppedModelDropBlocks(), 0.0F);
+
         boolean rotate = false;
         try {
             rotate = renderer.shouldUseRenderHelper(
