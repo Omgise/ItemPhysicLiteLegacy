@@ -16,6 +16,7 @@ import net.minecraft.util.IIcon;
 
 import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
@@ -43,18 +44,50 @@ import com.omgise.itemphysiclite.client.ClientPhysic;
 @Mixin(RenderItem.class)
 public abstract class MixinRenderItem extends Render {
 
+    /**
+     * Whether the entity being rendered right now keeps the vanilla pose (see {@link #lite(EntityItem)}).
+     *
+     * <p>
+     * {@code shouldBob()} takes no entity and is called from inside {@code doRender}, so the answer is stashed here by
+     * the injection at the head of {@code doRender} - the vanilla bob belongs to the vanilla pose, and a special drop
+     * that is drawn as a vanilla floating card has to keep it.
+     */
+    @Unique
+    private boolean itemphysiclite$vanillaPose;
+
     /** Vanilla's card spin, in degrees, for the given item and partial tick. */
     private static float vanillaSpin(EntityItem item, float partialTicks) {
         return (((float) item.age + partialTicks) / 20.0F + item.hoverStart) * (180F / (float) Math.PI);
     }
 
-    private static boolean lite(EntityItem item) {
+    /**
+     * Whether this {@code RenderItem} instance is the one {@code RenderManager} itself picked for the entity.
+     *
+     * <p>
+     * A mod that presents a drop its own way still lands here: Thaumcraft's special drops (the Primordial Pearl the
+     * eldritch bosses drop among them) draw their own burst and then hand the item to a brand-new {@code RenderItem}
+     * of their own, which inherits this class. That throwaway renderer owns the presentation, so it keeps the vanilla
+     * pose - otherwise the card lies flat on the floor while the effect around it stays upright, which is exactly the
+     * mismatch this guard exists to avoid.
+     */
+    private boolean itemphysiclite$isRegisteredRenderer(EntityItem item) {
+        net.minecraft.client.renderer.entity.RenderManager manager = net.minecraft.client.renderer.entity.RenderManager.instance;
+        if (manager == null) {
+            return true;
+        }
+        return manager.getEntityRenderObject(item) == this;
+    }
+
+    private boolean lite(EntityItem item) {
         if (!Config.enabled || RenderItem.renderInFrame || item.worldObj == null) {
             return false;
         }
         // Items carried by another entity (Mo' Creatures ants, item-carrying mobs, ...) keep the vanilla pose: their
         // carrier usually drives the item's rotation and laying the card flat on the carrier looks broken.
         if (item.ridingEntity != null) {
+            return false;
+        }
+        if (!itemphysiclite$isRegisteredRenderer(item)) {
             return false;
         }
         ItemStack stack = item.getEntityItem();
@@ -68,6 +101,8 @@ public abstract class MixinRenderItem extends Render {
         if (!Minecraft.getMinecraft().inGameHasFocus) {
             ClientPhysic.rotation = 0.0D;
         }
+        // Remembered for shouldBob(), which has no entity argument and is called from inside this very render.
+        this.itemphysiclite$vanillaPose = !lite(item);
     }
 
     /**
@@ -88,9 +123,10 @@ public abstract class MixinRenderItem extends Render {
 
     @Inject(method = "shouldBob", at = @At("HEAD"), cancellable = true, remap = false)
     private void itemphysiclite$noBob(CallbackInfoReturnable<Boolean> cir) {
-        if (Config.enabled) {
-            cir.setReturnValue(Boolean.FALSE);
+        if (!Config.enabled || this.itemphysiclite$vanillaPose) {
+            return;
         }
+        cir.setReturnValue(Boolean.FALSE);
     }
 
     @ModifyArg(

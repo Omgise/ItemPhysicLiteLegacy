@@ -162,6 +162,9 @@ public final class SelfTest {
                 minecraft.thePlayer.motionY = 0.0D;
                 minecraft.thePlayer.motionZ = 0.0D;
             }
+            if ("boss".equals(scene())) {
+                frameBossDrop(minecraft);
+            }
             // Screenshots are taken by an external tool, so do not let a lost-focus pause menu cover the scene.
             if (minecraft.currentScreen instanceof GuiIngameMenu) {
                 minecraft.displayGuiScreen(null);
@@ -180,14 +183,32 @@ public final class SelfTest {
         }
     }
 
+    /**
+     * Parks the camera in front of the boss's drop position while the drop floats up.
+     *
+     * <p>
+     * The player is placed twelve blocks back so both the hovering special drop (about four blocks above the ground)
+     * and the plain item next to it stay inside the field of view.
+     */
+    private void frameBossDrop(Minecraft minecraft) {
+        minecraft.thePlayer.setPosition(this.baseX + 0.5D, GROUND_Y, this.baseZ + 0.5D - 12.0D);
+        minecraft.thePlayer.motionX = 0.0D;
+        minecraft.thePlayer.motionY = 0.0D;
+        minecraft.thePlayer.motionZ = 0.0D;
+        minecraft.thePlayer.rotationYaw = 0.0F;
+        minecraft.thePlayer.rotationPitch = -10.0F;
+    }
+
     private void dumpEntities(Minecraft minecraft) {
         int count = 0;
         for (Object object : minecraft.theWorld.loadedEntityList) {
             if (object instanceof EntityItem) {
                 EntityItem item = (EntityItem) object;
                 count++;
+                Object renderer = net.minecraft.client.renderer.entity.RenderManager.instance
+                    .getEntityRenderObject(item);
                 LOG.info(
-                    "SELFTEST: entity #{} {} at ({}, {}, {}) onGround={} motion=({}, {}, {})",
+                    "SELFTEST: entity #{} {} at ({}, {}, {}) onGround={} motion=({}, {}, {}) class={} renderer={} dead={} invisible={}",
                     item.getEntityId(),
                     item.getEntityItem(),
                     (float) item.posX,
@@ -196,7 +217,14 @@ public final class SelfTest {
                     item.onGround,
                     (float) item.motionX,
                     (float) item.motionY,
-                    (float) item.motionZ);
+                    (float) item.motionZ,
+                    item.getClass()
+                        .getName(),
+                    renderer == null ? "null"
+                        : renderer.getClass()
+                            .getName(),
+                    item.isDead,
+                    item.isInvisible());
             }
         }
         LOG.info("SELFTEST: {} item entities in the world", count);
@@ -248,6 +276,10 @@ public final class SelfTest {
             LOG.info("SELFTEST: summoned 2 server-side diamonds for the despawn test");
         }
 
+        if ("boss".equals(scene())) {
+            spawnAndKillBoss(minecraft);
+        }
+
         // The wand scene is measured by centroid, so it must contain nothing else that the pixel masks could pick up.
         if ("wand".equals(scene()) || "empty".equals(scene())) {
             return;
@@ -259,6 +291,95 @@ public final class SelfTest {
             // realistic test is to spawn the converted entity directly.
             spawnItem(world, this.baseX + 2.7D, GROUND_Y + 0.7D, this.baseZ + 0.5D - 3.5D, tool, true);
             LOG.info("SELFTEST: spawned Tinkers tool (FancyEntityItem)");
+        }
+    }
+
+    /**
+     * Spawns a Thaumcraft boss a few blocks in front of the player and kills it with one Infinity Sword hit.
+     *
+     * <p>
+     * Everything happens on the <em>integrated server</em>: the boss's own death path then drops its loot (the
+     * Primordial Pearl) through the normal entity pipeline, so the client sees exactly what a player would see. Boss
+     * class and hit are overridable with {@code -Ditemphysiclite.selftest.boss=<class>} / {@code ...bossDamage=<n>}.
+     */
+    private void spawnAndKillBoss(Minecraft minecraft) {
+        String bossName = System.getProperty(
+            "itemphysiclite.selftest.boss",
+            "thaumcraft.common.entities.monster.boss.EntityTaintacleGiant");
+        net.minecraft.server.MinecraftServer server = net.minecraft.server.MinecraftServer.getServer();
+        if (server == null) {
+            LOG.warn("SELFTEST: no integrated server, cannot spawn the boss");
+            return;
+        }
+        World world = server.worldServerForDimension(0);
+        net.minecraft.entity.player.EntityPlayerMP player = null;
+        if (!world.playerEntities.isEmpty()) {
+            player = (net.minecraft.entity.player.EntityPlayerMP) world.playerEntities.get(0);
+        }
+        double x = this.baseX + 0.5D;
+        double z = this.baseZ + 0.5D - 3.0D;
+        ItemStack sword = null;
+        try {
+            sword = new ItemStack(avaritiaItem("Infinity_Sword"));
+        } catch (Throwable t) {
+            LOG.info("SELFTEST: Infinity Sword unavailable ({})", t.toString());
+        }
+        if (sword != null) {
+            minecraft.thePlayer.inventory.setInventorySlotContents(0, sword.copy());
+            minecraft.thePlayer.inventory.currentItem = 0;
+            if (player != null) {
+                player.inventory.setInventorySlotContents(0, sword.copy());
+                player.inventory.currentItem = 0;
+            }
+        }
+        try {
+            Class<?> type = Class.forName(bossName);
+            net.minecraft.entity.Entity boss = (net.minecraft.entity.Entity) type.getConstructor(World.class)
+                .newInstance(world);
+            boss.setPosition(x, GROUND_Y, z);
+            world.spawnEntityInWorld(boss);
+            LOG.info("SELFTEST: spawned boss {} at {}, {}, {}", bossName, x, GROUND_Y, z);
+            if (boss instanceof net.minecraft.entity.EntityLivingBase && player != null) {
+                net.minecraft.entity.EntityLivingBase living = (net.minecraft.entity.EntityLivingBase) boss;
+                // Exactly what the video did: swing the Infinity Sword at the boss.
+                player.attackTargetEntityWithCurrentItem(boss);
+                LOG.info(
+                    "SELFTEST: swung the Infinity Sword at the boss (max {}, now {})",
+                    living.getMaxHealth(),
+                    living.getHealth());
+                if (living.getHealth() > 0.0F) {
+                    // Boss damage caps can swallow a single hit. Kill it through the same player source, which keeps
+                    // the recently-hit flag set so the loot still drops once the death animation finishes.
+                    living.attackEntityFrom(net.minecraft.util.DamageSource.causePlayerDamage(player), 100000.0F);
+                    if (living.getHealth() > 0.0F) {
+                        living.setHealth(0.0F);
+                    }
+                    LOG.info("SELFTEST: boss forced dead, deathTime={}", living.deathTime);
+                }
+            }
+        } catch (Throwable t) {
+            LOG.warn("SELFTEST: boss {} unavailable ({})", bossName, t.toString());
+        }
+        // A pearl the player dropped by hand is a plain EntityItem - same item, different entity - so one frame can
+        // show both render paths side by side.
+        try {
+            net.minecraft.item.Item pearl = (net.minecraft.item.Item) Item.itemRegistry
+                .getObject("Thaumcraft:ItemEldritchObject");
+            if (pearl != null) {
+                EntityItem dropped = new EntityItem(
+                    minecraft.theWorld,
+                    x + 1.5D,
+                    GROUND_Y + 0.5D,
+                    z + 1.5D,
+                    new ItemStack(pearl, 1, 3));
+                dropped.motionX = 0.0D;
+                dropped.motionY = 0.0D;
+                dropped.motionZ = 0.0D;
+                minecraft.theWorld.spawnEntityInWorld(dropped);
+                LOG.info("SELFTEST: dropped a plain pearl next to the boss drop");
+            }
+        } catch (Throwable t) {
+            LOG.info("SELFTEST: plain pearl unavailable ({})", t.toString());
         }
     }
 
@@ -360,6 +481,11 @@ public final class SelfTest {
 
         if ("empty".equals(scene)) {
             // Baseline frame for measuring: same pinned camera, nothing dropped, so differencing shows the silhouette.
+            return new ItemStack[0];
+        }
+
+        if ("boss".equals(scene)) {
+            // The boss and its loot are spawned by spawnAndKillBoss; nothing is dropped up front.
             return new ItemStack[0];
         }
 

@@ -33,6 +33,10 @@ Same scene, same camera: wooden sword, stone block, potion, a stack of five arro
 - **Centred on the shadow, model by model** — a model that is not built around its pivot (Thaumcraft's wand is modelled
   from one end) is measured once off screen and moved onto its drop shadow; the measurement is per item and per NBT
   variant, so every wand rod lands on its own shadow
+- **Drops a mod presents itself stay as that mod draws them** — Thaumcraft's special drops (the Primordial Pearl its
+  eldritch bosses drop) draw their own burst and hand the item to a renderer of their own; those keep the vanilla
+  floating card inside the effect instead of lying flat underneath it. A pearl you throw yourself is an ordinary drop
+  and still lies flat
 - **Vanilla rendering untouched** — the pose is injected into `RenderItem` itself, so atlas binding, item colours,
   enchantment glint, multi-pass items, block-item scaling and the Forge `IItemRenderer` hook all keep working
 - **Landing sounds** — items play the step sound of the block they land on (configurable), including partial blocks
@@ -142,6 +146,10 @@ Left out on purpose:
 :: Pick a Thaumcraft wand rod (wood / greatwood_staff / infinity / ...); the scene stops the camera above the item so
 :: screen offsets map to blocks one to one
 -Ditemphysiclite.selftest.rod=greatwood_staff
+
+:: Spawn a Thaumcraft boss on the integrated server, kill it with the Infinity Sword and frame what it drops
+:: (-Ditemphysiclite.selftest.boss=<class> picks another boss)
+-Ditemphysiclite.selftest.scene=boss
 
 :: Hide every drop shadow, so a frame can be differenced against one with the shadow
 -Ditemphysiclite.selftest.hideShadow=true
