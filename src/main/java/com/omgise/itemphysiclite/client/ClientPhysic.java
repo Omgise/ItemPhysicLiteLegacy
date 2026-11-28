@@ -185,19 +185,22 @@ public final class ClientPhysic {
     }
 
     /**
-     * How far a mod-drawn 3D dropped model has to be pushed down to sit where the drop shadow is.
+     * How far a mod-drawn 3D dropped model has to be pushed down to sit where the drop shadow is, in blocks.
      *
      * <p>
      * Unlike the 2D card, a model is authored around the entity origin and has no known thickness, so there is no
-     * "lowest face" to rest on the ground: dropping the model by {@link #SHADOW_DROP_BLOCKS} puts its centre on the
-     * shadow plane, which is the same invariant the card path keeps horizontally. Thin tool models end up looking like
-     * they lie on the ground.
+     * "lowest face" to rest on the ground. Dropping the full {@link #SHADOW_DROP_BLOCKS} puts the model's visible face
+     * exactly on the block top - and {@code Render#renderShadow} draws its quad 1/64 block <em>above</em> the block
+     * top,
+     * so the shadow wins the depth test and paints a dark blob across the item (RenderManager draws the shadow after
+     * the item). Leaving part of the drop out keeps the visible face above that quad while still looking like it lies
+     * on the ground; 0.035 is a bit more than twice the 1/64 lift.
      *
      * <p>
      * Emit this <em>before</em> the flat rotations, where the local +Y axis still points at the sky.
      */
     public static float droppedModelDropBlocks() {
-        return SHADOW_DROP_BLOCKS + Config.flatCardSink;
+        return SHADOW_DROP_BLOCKS - 0.035F + Config.flatCardSink;
     }
 
     /**
