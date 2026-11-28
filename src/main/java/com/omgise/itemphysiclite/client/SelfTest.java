@@ -26,6 +26,8 @@ import net.minecraft.world.WorldType;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import com.omgise.itemphysiclite.Config;
+
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 
@@ -66,6 +68,29 @@ public final class SelfTest {
         return Boolean.getBoolean("itemphysiclite.selftest");
     }
 
+    /**
+     * Dev hook: overrides the flat-model centring for the wand scene, so the right value can be measured without a
+     * rebuild per attempt. Format {@code "x y"} in blocks, e.g. {@code -Ditemphysiclite.selftest.wandCentre="0 -0.5"}.
+     */
+    private static void applyCentreOverride() {
+        String value = System.getProperty("itemphysiclite.selftest.wandCentre");
+        if (value == null) {
+            return;
+        }
+        String[] parts = value.trim()
+            .split("[\\s,;]+");
+        if (parts.length != 2) {
+            LOG.warn("SELFTEST: ignoring malformed wandCentre '{}'", value);
+            return;
+        }
+        try {
+            Config.putFlatModelCentre("Thaumcraft:WandCasting", Float.parseFloat(parts[0]), Float.parseFloat(parts[1]));
+            LOG.info("SELFTEST: wand centre override {} {}", parts[0], parts[1]);
+        } catch (NumberFormatException e) {
+            LOG.warn("SELFTEST: ignoring malformed wandCentre '{}'", value);
+        }
+    }
+
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) {
@@ -101,6 +126,7 @@ public final class SelfTest {
 
         if (!this.built && this.worldTicks > BUILD_AFTER_WORLD_TICKS) {
             this.built = true;
+            applyCentreOverride();
             buildScene(minecraft);
         }
 
@@ -330,6 +356,17 @@ public final class SelfTest {
         }
         if ("diamond".equals(scene)) {
             return new ItemStack[] { new ItemStack(Items.diamond) };
+        }
+
+        if ("wand".equals(scene)) {
+            // Thaumcraft's wand/staff shares one item; the model is what matters here, and plain stacks render it.
+            net.minecraft.item.Item wand = (net.minecraft.item.Item) net.minecraft.item.Item.itemRegistry
+                .getObject("Thaumcraft:WandCasting");
+            if (wand == null) {
+                LOG.warn("SELFTEST: Thaumcraft:WandCasting is not registered, falling back to diamond");
+                return new ItemStack[] { new ItemStack(Items.diamond) };
+            }
+            return new ItemStack[] { new ItemStack(wand), new ItemStack(wand) };
         }
 
         ItemStack enchantedSword = new ItemStack(Items.diamond_sword);

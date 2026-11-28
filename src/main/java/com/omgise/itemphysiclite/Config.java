@@ -66,9 +66,14 @@ public final class Config {
      * <p>
      * A mod's dropped-item model is authored around its own pivot, and that pivot is not always the visual centre -
      * Thaumcraft's wand, for one, is modelled from one end, so laying it flat leaves the drop shadow at the wand's tip
-     * instead of under its middle. Guessing that offset per renderer does not generalise, so it is configurable.
+     * instead of under its middle. Guessing that offset per renderer does not generalise, so it is configurable; an
+     * item listed here also gets its drop shadow hidden (see {@link #hidesDropShadow}) because a shadow stuck to one
+     * end looks worse than none.
      */
     private static final java.util.Map<String, float[]> FLAT_MODEL_CENTRE = new java.util.HashMap<String, float[]>();
+
+    /** Whether items with a {@link #FLAT_MODEL_CENTRE} entry skip their drop shadow. */
+    public static boolean hideShadowForOffsetModels = true;
 
     /** Whether dropped items disappear after {@link #despawnTicks}. */
     public static boolean enableItemDespawn = true;
@@ -162,7 +167,7 @@ public final class Config {
             String[] centreEntries = configuration.getStringList(
                 "flatModelCentre",
                 Configuration.CATEGORY_GENERAL,
-                new String[] { "Thaumcraft:WandCasting 0.0 0.5" },
+                new String[] { "Thaumcraft:WandCasting 0.0 0.0" },
                 "Per-item centring for the flat model of an item listed in flatRendererItems, in blocks, written as 'registryname x y'. "
                     + "Models are authored around their own pivot; Thaumcraft's wand, for example, is built from one end, so it needs about half its length (0.5) to put the drop shadow under its middle. Only adjust entries that visibly sit off centre.");
             FLAT_MODEL_CENTRE.clear();
@@ -182,6 +187,12 @@ public final class Config {
                     // A malformed line should not stop the mod from loading.
                 }
             }
+
+            hideShadowForOffsetModels = configuration.getBoolean(
+                "hideShadowForOffsetModels",
+                Configuration.CATEGORY_GENERAL,
+                hideShadowForOffsetModels,
+                "Hide the drop shadow of an item listed in flatModelCentre. A model built around its own pivot (Thaumcraft's wand is modelled from one end) cannot have its shadow under its middle, and a shadow stuck to the item's tip looks worse than none.");
 
             enableItemDespawn = configuration.getBoolean(
                 "enableItemDespawn",
@@ -301,6 +312,24 @@ public final class Config {
     }
 
     /** Whether the item's own dropped-item renderer should get the flat pose. */
+    /** Dev hook for the self-test harness: overrides one entry of {@link #FLAT_MODEL_CENTRE}. */
+    public static void putFlatModelCentre(String name, float x, float y) {
+        FLAT_MODEL_CENTRE.put(name, new float[] { x, y });
+    }
+
+    /**
+     * Whether the drop shadow of this item has to be hidden.
+     *
+     * <p>
+     * A model built around its own pivot (Thaumcraft's wand is modelled from one end) cannot have its shadow land
+     * under its middle - the shadow is always at the entity, and the model is not. {@code flatModelCentre} can shift
+     * the model there, but only once the right value is known; until then a missing shadow looks far better than a
+     * shadow stuck to the item's tip, so listed items hide it.
+     */
+    public static boolean hidesDropShadow(ItemStack stack) {
+        return hideShadowForOffsetModels && flatModelCentre(stack) != null;
+    }
+
     /** Configured centring for a flat model, or {@code null} when the item is not listed. */
     public static float[] flatModelCentre(ItemStack stack) {
         if (FLAT_MODEL_CENTRE.isEmpty() || stack == null || stack.getItem() == null) {
