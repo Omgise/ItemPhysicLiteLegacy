@@ -22,6 +22,9 @@ import com.omgise.itemphysiclite.Config;
  */
 public final class ClientPhysic {
 
+    /** Renderer class Avaritia Expanded uses for its "immortal drop" items (its burst is drawn separately). */
+    public static final String AVARITIA_EXPANDED_RENDERER = "com.lkust.avaritiaexpanded.client.render.RenderImmortalDrop";
+
     /** Nanotime of the previous frame, refreshed at the end of every render tick. */
     public static long tick;
 
@@ -43,7 +46,13 @@ public final class ClientPhysic {
             return false;
         }
         Object renderer = RenderManager.instance.getEntityRenderObject(item);
-        return renderer != null && renderer.getClass() == RenderItem.class;
+        if (renderer == null) {
+            return false;
+        }
+        return renderer.getClass() == RenderItem.class
+            || (Config.flatImmortalDrops && AVARITIA_EXPANDED_RENDERER.equals(
+                renderer.getClass()
+                    .getName()));
     }
 
     public static void applyRotations(EntityItem item) {
@@ -73,6 +82,16 @@ public final class ClientPhysic {
         org.lwjgl.opengl.GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F);
         org.lwjgl.opengl.GL11.glRotatef(item.rotationYaw, 0.0F, 0.0F, 1.0F);
         applyRotations(item);
+        org.lwjgl.opengl.GL11.glRotatef(item.rotationPitch, 1.0F, 0.0F, 0.0F);
+    }
+
+    /**
+     * Same pose without advancing the tumble angle; used by renderers that draw extra geometry before the item itself,
+     * so the tumble is not advanced twice per frame.
+     */
+    public static void applyFlatPoseStatic(EntityItem item) {
+        org.lwjgl.opengl.GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F);
+        org.lwjgl.opengl.GL11.glRotatef(item.rotationYaw, 0.0F, 0.0F, 1.0F);
         org.lwjgl.opengl.GL11.glRotatef(item.rotationPitch, 1.0F, 0.0F, 0.0F);
     }
 }

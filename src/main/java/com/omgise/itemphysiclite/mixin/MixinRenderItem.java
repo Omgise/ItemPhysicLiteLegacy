@@ -52,9 +52,10 @@ public abstract class MixinRenderItem extends Render {
         if (!Config.enabled || RenderItem.renderInFrame || item.worldObj == null) {
             return false;
         }
-        // A mod may have replaced the renderer with a RenderItem subclass that draws its own effects around the item
-        // (Avaritia Expanded's burst); keep those items entirely vanilla so the effects stay aligned.
-        if (((Object) this).getClass() != RenderItem.class) {
+        // A mod may have replaced the renderer with a RenderItem subclass that draws its own effects around the item.
+        // Avaritia Expanded's renderer is handled explicitly (its burst is rotated together with the item); every
+        // other subclass keeps the vanilla pose so unknown effects stay aligned.
+        if (!itemphysiclite$isPoseRenderer(this)) {
             return false;
         }
         // Items carried by another entity (Mo' Creatures ants, item-carrying mobs, ...) keep the vanilla pose: their
@@ -77,7 +78,7 @@ public abstract class MixinRenderItem extends Render {
 
     @Inject(method = "shouldBob", at = @At("HEAD"), cancellable = true, remap = false)
     private void itemphysiclite$noBob(CallbackInfoReturnable<Boolean> cir) {
-        if (Config.enabled && ((Object) this).getClass() == RenderItem.class) {
+        if (Config.enabled && itemphysiclite$isPoseRenderer(this)) {
             cir.setReturnValue(Boolean.FALSE);
         }
     }
@@ -90,7 +91,7 @@ public abstract class MixinRenderItem extends Render {
         index = 3,
         remap = false)
     private float itemphysiclite$noCustomSpin(float original) {
-        return Config.enabled && ((Object) this).getClass() == RenderItem.class ? 0.0F : original;
+        return Config.enabled && itemphysiclite$isPoseRenderer(this) ? 0.0F : original;
     }
 
     /** Block items: cancel the vanilla spin and apply the item's yaw and tumble instead. */
@@ -182,5 +183,16 @@ public abstract class MixinRenderItem extends Render {
             ClientPhysic.applyRotations(item);
             GL11.glRotatef(item.rotationPitch, 1.0F, 0.0F, 0.0F);
         }
+    }
+
+    /**
+     * Whether this renderer instance should get the lite pose (the plain RenderItem, or the handled Avaritia renderer).
+     */
+    private static boolean itemphysiclite$isPoseRenderer(Object renderer) {
+        Class<?> type = renderer.getClass();
+        if (type == RenderItem.class) {
+            return true;
+        }
+        return Config.flatImmortalDrops && ClientPhysic.AVARITIA_EXPANDED_RENDERER.equals(type.getName());
     }
 }

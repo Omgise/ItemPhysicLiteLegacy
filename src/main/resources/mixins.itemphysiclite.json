@@ -10,7 +10,8 @@
   ],
   "client": [
     "MixinRenderItem",
-    "MixinForgeHooksClient"
+    "MixinForgeHooksClient",
+    "MixinRenderImmortalDrop"
   ],
   "server": [],
   "injectors": {

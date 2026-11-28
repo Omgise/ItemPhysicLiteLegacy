@@ -45,6 +45,9 @@ public final class Config {
     /** Multiplier for the spin / tumble animation. {@code 0} freezes items in their resting pose. */
     public static float rotationSpeed = 1.0F;
 
+    /** Lay Avaritia Expanded's immortal-drop burst flat together with the item. */
+    public static boolean flatImmortalDrops = true;
+
     /** Lay the models of mod-provided 3D dropped-item renderers flat too (Avaritia, ...). */
     public static boolean flatCustomEntityRenderers = true;
 
@@ -103,6 +106,12 @@ public final class Config {
                 0.0F,
                 5.0F,
                 "Multiplier for the spin/tumble animation. 0 = items never move, 1 = default.");
+
+            flatImmortalDrops = configuration.getBoolean(
+                "flatImmortalDrops",
+                Configuration.CATEGORY_GENERAL,
+                flatImmortalDrops,
+                "Lay Avaritia Expanded's immortal-drop burst flat together with the item (requires that mod).");
 
             flatCustomEntityRenderers = configuration.getBoolean(
                 "flatCustomEntityRenderers",
