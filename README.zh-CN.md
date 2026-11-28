@@ -28,11 +28,17 @@ Minecraft **1.7.10 / Forge** 的掉落物物理「轻量版」。
 - **3D 方块物品**：保持直立、落在地面上，并跟随物品的 yaw / 翻滚
 - **其它模组的 3D 模型**：只有 `flatRendererItems` 列表里的物品（默认是 Avaritia 的宇宙物品）会套用平躺姿势，
   其余物品保持它自己渲染器的姿势——这样带环绕特效的模组（神秘等）不会被我们改坏
+- **按模型逐个居中**：不以轴心建模的模型（神秘 4 的法杖是「从一端建模」）会在运行时离屏量测一次，再挪到它的
+  落地阴影上；量测按「物品 + NBT 变体」缓存，所以每种杖杆都各自落在自己的阴影上
 - **原版渲染原封不动**：姿势是注入进 `RenderItem` 的，所以贴图集绑定、物品染色、附魔光效、多 pass 物品、
   方块物品缩放、Forge `IItemRenderer` 钩子全都照常工作
 - **落地音效**：物品落地时播放所踩方块的脚步声（可配置），雪层、台阶这类半格方块也会用它们自己的脚步声；只有真正下落过才响，且每次落地只响一次，弹跳的物品不会反复触发
 - **可配置的消失计时**：不再是原版固定的 6000 tick（可改、可关）
 - **匠魂（Tinkers' Construct）**：掉落的工具也会放平（GTNH 版和原版 1.7.10 版都适用）
+
+平躺的神秘 4 长杖：模型是运行时量出来的，所以「从一端建模」的模型也能落在自己的阴影上，每一种杖杆都一样。
+
+![平躺的神秘长杖，阴影落在模型正中](docs/wand-shadow.png)
 
 ## 刻意不做的事
 
@@ -68,6 +74,9 @@ Minecraft **1.7.10 / Forge** 的掉落物物理「轻量版」。
 | `itemDropSound` | `step.cloth` | 兜底的落地音效 |
 | `itemFallSoundVolume` | `0.4` | 落地音效音量 |
 | `flatRendererItems` | Avaritia 宇宙物品 | 列表内的物品（模组自带 3D 掉落物模型）会平躺；不在列表里的保持它自己渲染器的姿势 |
+| `autoCentreFlatModels` | `true` | 运行时量测平躺模型的视觉中心并把它对到落地阴影上——像神秘法杖这种「长度随 NBT 变」的模型，不用为每种杖杆写配置。`false` 时退回 `flatModelCentre` 与渲染器自带的偏移 |
+| `flatModelCentre` | 空 | 上面那个居中的手动覆盖，格式 `注册名 x y`（格，卡片系）；只有量测把某个物品量错时才需要 |
+| `hideShadowForOffsetModels` | `false` | 隐藏 `flatModelCentre` 里列出的物品的落地阴影 |
 | `vanillaRendered` | 空 | 物品注册名列表（如 `minecraft:ender_pearl`），列表内的物品保持原版姿势 |
 
 ### 配置升级
@@ -113,8 +122,20 @@ Minecraft **1.7.10 / Forge** 的掉落物物理「轻量版」。
 :: 同一场景改用原版姿势，用于前后对比截图
 -Ditemphysiclite.selftest.vanilla=true
 
-:: 只生成一种物品：stone / sword / enchanted / potion / arrows / diamond / flower
+:: 只生成一种物品：stone / sword / enchanted / potion / arrows / diamond / flower / wand / avaritia
 -Ditemphysiclite.selftest.scene=sword
+
+:: 指定神秘杖杆（wood / greatwood_staff / infinity / ...）；wand 场景会把相机钉在物品正上方，屏幕位移与格 1:1
+-Ditemphysiclite.selftest.rod=greatwood_staff
+
+:: 隐藏所有落地阴影，便于与「有阴影」的帧做差
+-Ditemphysiclite.selftest.hideShadow=true
+
+:: 只画落地阴影、不画物品本身：这就是平躺模型应该对上的那个参照点
+-Ditemphysiclite.selftest.hideModel=true
+
+:: 关掉运行时量测，和旧行为对比
+-Ditemphysiclite.selftest.autoCentre=false
 ```
 
 ## 构建

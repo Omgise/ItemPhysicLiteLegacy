@@ -30,6 +30,9 @@ Same scene, same camera: wooden sword, stone block, potion, a stack of five arro
 - **3D block items** — stay upright, rest on the floor, and follow the item's yaw / tumble
 - **Mod-provided 3D models** — items listed in `flatRendererItems` (Avaritia's cosmic items by default) get the same
   flat pose; everything else keeps the pose its own renderer chooses, so mods with effects around their drops are safe
+- **Centred on the shadow, model by model** — a model that is not built around its pivot (Thaumcraft's wand is modelled
+  from one end) is measured once off screen and moved onto its drop shadow; the measurement is per item and per NBT
+  variant, so every wand rod lands on its own shadow
 - **Vanilla rendering untouched** — the pose is injected into `RenderItem` itself, so atlas binding, item colours,
   enchantment glint, multi-pass items, block-item scaling and the Forge `IItemRenderer` hook all keep working
 - **Landing sounds** — items play the step sound of the block they land on (configurable), including partial blocks
@@ -37,6 +40,11 @@ Same scene, same camera: wooden sword, stone block, potion, a stack of five arro
   retrigger it
 - **Configurable despawn timer** — instead of vanilla's fixed 6000 ticks (configurable or disableable)
 - **Tinkers' Construct** — dropped tools lie flat too (works with the GTNH fork and the original 1.7.10 build)
+
+A Thaumcraft staff lying flat: the model is measured at runtime, so even a model built from one end sits on its drop
+shadow, for every rod.
+
+![A flat Thaumcraft staff centred on its drop shadow](docs/wand-shadow.png)
 
 ## What it deliberately does not do
 
@@ -73,6 +81,9 @@ Same scene, same camera: wooden sword, stone block, potion, a stack of five arro
 | `itemDropSound` | `step.cloth` | Fallback landing sound |
 | `itemFallSoundVolume` | `0.4` | Volume of the landing sound |
 | `flatRendererItems` | Avaritia's cosmic items | Item registry names whose mod-provided 3D dropped model is laid flat; anything not listed keeps its own pose |
+| `autoCentreFlatModels` | `true` | Measure where the visual centre of a flat model actually is and centre it on the drop shadow - covers NBT variants (each Thaumcraft wand rod) without a config entry per variant. `false` falls back to `flatModelCentre` and the renderer's own offset |
+| `flatModelCentre` | empty | Manual override for that centring, `registryname x y` in blocks, applied in the card frame; only needed for an item the measurement gets wrong |
+| `hideShadowForOffsetModels` | `false` | Hide the drop shadow of every item listed in `flatModelCentre` |
 | `vanillaRendered` | empty | Item registry names (e.g. `minecraft:ender_pearl`) that should keep the vanilla pose |
 
 ### Config upgrades
@@ -125,8 +136,21 @@ Left out on purpose:
 :: Renders the same scene with the vanilla pose, for before/after screenshots
 -Ditemphysiclite.selftest.vanilla=true
 
-:: Only spawn one kind of item: stone / sword / enchanted / potion / arrows / diamond / flower
+:: Only spawn one kind of item: stone / sword / enchanted / potion / arrows / diamond / flower / wand / avaritia
 -Ditemphysiclite.selftest.scene=sword
+
+:: Pick a Thaumcraft wand rod (wood / greatwood_staff / infinity / ...); the scene stops the camera above the item so
+:: screen offsets map to blocks one to one
+-Ditemphysiclite.selftest.rod=greatwood_staff
+
+:: Hide every drop shadow, so a frame can be differenced against one with the shadow
+-Ditemphysiclite.selftest.hideShadow=true
+
+:: Draw the drop shadows but not the items themselves: gives the shadow a flat model has to be centred on
+-Ditemphysiclite.selftest.hideModel=true
+
+:: Turn the runtime centring off, to compare against the previous behaviour
+-Ditemphysiclite.selftest.autoCentre=false
 ```
 
 ## Building
