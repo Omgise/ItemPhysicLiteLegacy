@@ -167,7 +167,7 @@ public final class Config {
             String[] centreEntries = configuration.getStringList(
                 "flatModelCentre",
                 Configuration.CATEGORY_GENERAL,
-                new String[] { "Thaumcraft:WandCasting 0.0 0.0" },
+                new String[] { "Thaumcraft:WandCasting -0.010 0.131" },
                 "Per-item centring for the flat model of an item listed in flatRendererItems, in blocks, written as 'registryname x y'. "
                     + "Models are authored around their own pivot; Thaumcraft's wand, for example, is built from one end, so it needs about half its length (0.5) to put the drop shadow under its middle. Only adjust entries that visibly sit off centre.");
             FLAT_MODEL_CENTRE.clear();

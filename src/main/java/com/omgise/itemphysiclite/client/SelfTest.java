@@ -142,7 +142,11 @@ public final class SelfTest {
             // Pin the eye position too, so a scene built next to a leftover save (or a player still settling) does not
             // change the camera between runs - measurements of screen offsets are worthless if the view moves.
             if ("wand".equals(scene())) {
-                minecraft.thePlayer.setPosition(this.baseX + 0.5D, GROUND_Y + 1.62D, this.baseZ + 0.5D);
+                // Straight down onto the wand: the ground plane is then perpendicular to the view, so a screen offset
+                // converts to blocks one to one instead of being foreshortened by the camera angle.
+                minecraft.thePlayer.setPosition(this.baseX + 0.5D, GROUND_Y + 3.2D, this.baseZ + 0.5D - 3.5D);
+                minecraft.thePlayer.rotationYaw = 180.0F;
+                minecraft.thePlayer.rotationPitch = 90.0F;
                 minecraft.thePlayer.motionX = 0.0D;
                 minecraft.thePlayer.motionY = 0.0D;
                 minecraft.thePlayer.motionZ = 0.0D;
