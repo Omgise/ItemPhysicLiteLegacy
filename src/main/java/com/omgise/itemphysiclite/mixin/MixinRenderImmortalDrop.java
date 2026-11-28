@@ -60,7 +60,7 @@ public abstract class MixinRenderImmortalDrop {
         // entity's position so the flat burst sits where the flat item is.
         GL11.glPushMatrix();
         GL11.glTranslated(-x, -burstY, -z);
-        ClientPhysic.applyFlatPoseStatic(item);
+        ClientPhysic.applyBurstPose(item);
         GL11.glTranslated(x, y, z);
         this.itemphysiclite$burstPushed = true;
     }

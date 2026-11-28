@@ -86,12 +86,12 @@ public final class ClientPhysic {
     }
 
     /**
-     * Same pose without advancing the tumble angle; used by renderers that draw extra geometry before the item itself,
-     * so the tumble is not advanced twice per frame.
+     * Pose for world-space extras drawn around an item (Avaritia Expanded's burst): lay them flat and follow the
+     * item's yaw, but do not apply the tumble. The tumble changes every frame, and rotating a large star by it makes
+     * the star sweep across the whole screen instead of lying still on the ground.
      */
-    public static void applyFlatPoseStatic(EntityItem item) {
+    public static void applyBurstPose(EntityItem item) {
         org.lwjgl.opengl.GL11.glRotatef(90.0F, 1.0F, 0.0F, 0.0F);
         org.lwjgl.opengl.GL11.glRotatef(item.rotationYaw, 0.0F, 0.0F, 1.0F);
-        org.lwjgl.opengl.GL11.glRotatef(item.rotationPitch, 1.0F, 0.0F, 0.0F);
     }
 }
