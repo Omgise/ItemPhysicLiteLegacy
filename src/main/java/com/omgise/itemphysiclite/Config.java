@@ -46,7 +46,8 @@ public final class Config {
     public static float rotationSpeed = 1.0F;
 
     /** Lay the models of mod-provided 3D dropped-item renderers flat too (Avaritia, ...). */
-    public static boolean flatCustomEntityRenderers = true;
+    /** Item registry names whose mod-provided 3D dropped model is laid flat like a normal item. */
+    private static final Set<String> FLAT_RENDERER_ITEMS = new HashSet<String>();
 
     /** Whether dropped items disappear after {@link #despawnTicks}. */
     public static boolean enableItemDespawn = true;
@@ -104,11 +105,15 @@ public final class Config {
                 5.0F,
                 "Multiplier for the spin/tumble animation. 0 = items never move, 1 = default.");
 
-            flatCustomEntityRenderers = configuration.getBoolean(
-                "flatCustomEntityRenderers",
+            String[] flatItems = configuration.getStringList(
+                "flatRendererItems",
                 Configuration.CATEGORY_GENERAL,
-                flatCustomEntityRenderers,
-                "Lay the models of mod-provided 3D dropped-item renderers (Avaritia, ...) flat like normal items.");
+                new String[] { "Avaritia:Infinity_Sword", "Avaritia:Infinity_Shovel", "Avaritia:Infinity_Pickaxe",
+                    "Avaritia:Infinity_Axe", "Avaritia:Infinity_Bow", "Avaritia:Infinity_Helm",
+                    "Avaritia:Infinity_Chest", "Avaritia:Infinity_Pants", "Avaritia:Infinity_Shoes" },
+                "Item registry names whose mod-provided 3D dropped model should be laid flat like a normal item, one per line (e.g. Avaritia:Infinity_Sword). Items that are not listed keep the pose their own renderer chooses.");
+            FLAT_RENDERER_ITEMS.clear();
+            FLAT_RENDERER_ITEMS.addAll(Arrays.asList(flatItems));
 
             enableItemDespawn = configuration.getBoolean(
                 "enableItemDespawn",
@@ -195,10 +200,27 @@ public final class Config {
             }
         }
 
+        if (from < 5) {
+            // The old boolean flattened every mod-provided 3D dropped model; it is replaced by an explicit list.
+            general.remove("flatCustomEntityRenderers");
+        }
+
         Property version = general.get("configVersion");
         if (version != null) {
             version.set(CONFIG_VERSION);
         }
+    }
+
+    /** Whether the item's own dropped-item renderer should get the flat pose. */
+    public static boolean isFlatCustomRenderer(ItemStack stack) {
+        if (FLAT_RENDERER_ITEMS.isEmpty()) {
+            return false;
+        }
+        Item item = stack.getItem();
+        if (item == null) {
+            return false;
+        }
+        return FLAT_RENDERER_ITEMS.contains(Item.itemRegistry.getNameForObject(item));
     }
 
     public static boolean isRenderedVanilla(ItemStack stack) {

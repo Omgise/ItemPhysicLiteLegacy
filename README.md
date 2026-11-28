@@ -28,8 +28,8 @@ Same scene, same camera: wooden sword, stone block, potion, a stack of five arro
 - **No hovering** — vanilla's bobbing (`shouldBob`) and camera-facing billboard rotation are cancelled
 - **Stacks** — the vanilla 1/2/3/4/5 copy tiers are kept; extra copies pile up as a small stack of cards
 - **3D block items** — stay upright, rest on the floor, and follow the item's yaw / tumble
-- **Mod-provided 3D models** — dropped items drawn by another mod's `IItemRenderer` (Avaritia's cosmic items, …)
-  get the same flat pose instead of freezing in the vanilla orientation
+- **Mod-provided 3D models** — items listed in `flatRendererItems` (Avaritia's cosmic items by default) get the same
+  flat pose; everything else keeps the pose its own renderer chooses, so mods with effects around their drops are safe
 - **Vanilla rendering untouched** — the pose is injected into `RenderItem` itself, so atlas binding, item colours,
   enchantment glint, multi-pass items, block-item scaling and the Forge `IItemRenderer` hook all keep working
 - **Landing sounds** — items play the step sound of the block they land on (configurable), including partial blocks
@@ -72,7 +72,7 @@ Same scene, same camera: wooden sword, stone block, potion, a stack of five arro
 | `enableMaterialSensitiveFallSounds` | `true` | Use the step sound of the block below instead of `itemDropSound` |
 | `itemDropSound` | `step.cloth` | Fallback landing sound |
 | `itemFallSoundVolume` | `0.4` | Volume of the landing sound |
-| `flatCustomEntityRenderers` | `true` | Lay the models of mod-provided 3D dropped-item renderers flat too |
+| `flatRendererItems` | Avaritia's cosmic items | Item registry names whose mod-provided 3D dropped model is laid flat; anything not listed keeps its own pose |
 | `vanillaRendered` | empty | Item registry names (e.g. `minecraft:ender_pearl`) that should keep the vanilla pose |
 
 ### Config upgrades

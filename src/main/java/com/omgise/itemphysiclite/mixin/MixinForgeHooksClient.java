@@ -65,7 +65,7 @@ public abstract class MixinForgeHooksClient {
     private static void itemphysiclite$flatCustomRenderer(EntityItem entity, ItemStack item, float bobing,
         float rotation, Random random, TextureManager engine, RenderBlocks renderBlocks, int count,
         CallbackInfoReturnable<Boolean> cir) {
-        if (!Config.enabled || !Config.flatCustomEntityRenderers
+        if (!Config.enabled || !Config.isFlatCustomRenderer(item)
             || entity == null
             || item == null
             || item.getItem() == null) {

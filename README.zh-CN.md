@@ -26,8 +26,8 @@ Minecraft **1.7.10 / Forge** 的掉落物物理「轻量版」。
 - **不悬浮**：取消原版的上下浮动（`shouldBob`）和面向摄像机的广告牌旋转
 - **堆叠**：保留原版 1/2/3/4/5 份的分档，多出来的份数向上叠成一小摞卡片
 - **3D 方块物品**：保持直立、落在地面上，并跟随物品的 yaw / 翻滚
-- **其它模组的 3D 模型**：由模组自己的 `IItemRenderer` 绘制的掉落物（Avaritia 的宇宙物品等）也会套用同一套平躺姿势，
-  而不是卡在原版朝向
+- **其它模组的 3D 模型**：只有 `flatRendererItems` 列表里的物品（默认是 Avaritia 的宇宙物品）会套用平躺姿势，
+  其余物品保持它自己渲染器的姿势——这样带环绕特效的模组（神秘等）不会被我们改坏
 - **原版渲染原封不动**：姿势是注入进 `RenderItem` 的，所以贴图集绑定、物品染色、附魔光效、多 pass 物品、
   方块物品缩放、Forge `IItemRenderer` 钩子全都照常工作
 - **落地音效**：物品落地时播放所踩方块的脚步声（可配置），雪层、台阶这类半格方块也会用它们自己的脚步声；只有真正下落过才响，且每次落地只响一次，弹跳的物品不会反复触发
@@ -67,7 +67,7 @@ Minecraft **1.7.10 / Forge** 的掉落物物理「轻量版」。
 | `enableMaterialSensitiveFallSounds` | `true` | 用脚下方块的脚步声代替 `itemDropSound` |
 | `itemDropSound` | `step.cloth` | 兜底的落地音效 |
 | `itemFallSoundVolume` | `0.4` | 落地音效音量 |
-| `flatCustomEntityRenderers` | `true` | 让其它模组的 3D 掉落物模型也平躺 |
+| `flatRendererItems` | Avaritia 宇宙物品 | 列表内的物品（模组自带 3D 掉落物模型）会平躺；不在列表里的保持它自己渲染器的姿势 |
 | `vanillaRendered` | 空 | 物品注册名列表（如 `minecraft:ender_pearl`），列表内的物品保持原版姿势 |
 
 ### 配置升级
