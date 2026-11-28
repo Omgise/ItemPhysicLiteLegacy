@@ -45,13 +45,28 @@ public abstract class MixinRenderImmortalDrop {
     @Unique
     private int itemphysiclite$burstColor = 0xFFFFFF;
 
+    /**
+     * Whether the mod asked for its burst on the previous frame.
+     *
+     * <p>
+     * The mod skips {@code drawBurst} entirely when its own {@code 02_immortalItemGlow} is off, or when
+     * {@code 03_immortalItemGlowColor} resolves to a negative value ("off" instead of a colour). Following that call -
+     * rather than only our own {@code flatImmortalDrops} switch - is what makes our replacement star obey the mod's
+     * settings instead of glowing over a disabled glow. The redirect for the current frame runs after this injection,
+     * so the state used here is one frame old, which is invisible.
+     */
+    @Unique
+    private boolean itemphysiclite$modDrewBurst;
+
     @Shadow(remap = false)
     private void drawBurst(EntityItem item, double x, double y, double z, float partialTicks, int color) {}
 
     @Inject(method = "func_76986_a", at = @At("HEAD"), remap = false)
     private void itemphysiclite$flatBurst(EntityItem item, double x, double y, double z, float yaw, float partialTicks,
         CallbackInfo ci) {
-        if (!Config.enabled || !Config.flatImmortalDrops || item == null) {
+        boolean modDrewLastFrame = this.itemphysiclite$modDrewBurst;
+        this.itemphysiclite$modDrewBurst = false;
+        if (!Config.enabled || !Config.flatImmortalDrops || item == null || !modDrewLastFrame) {
             return;
         }
 
@@ -78,6 +93,8 @@ public abstract class MixinRenderImmortalDrop {
         remap = false)
     private void itemphysiclite$takeOverBurst(RenderImmortalDrop self, EntityItem item, double x, double y, double z,
         float partialTicks, int color) {
+        // Reaching here already means the mod's own glow switch is on and its colour resolved to a real colour.
+        this.itemphysiclite$modDrewBurst = true;
         if (!Config.enabled || !Config.flatImmortalDrops) {
             this.drawBurst(item, x, y, z, partialTicks, color);
             return;
