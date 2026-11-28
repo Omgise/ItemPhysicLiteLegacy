@@ -154,7 +154,19 @@ public final class ClientPhysic {
     }
 
     /**
-     * How far the card has to be pushed down, in card units, for the front card to rest on the ground.
+     * Clearance kept between a flat card's lowest face and the block top, in blocks.
+     *
+     * <p>
+     * Resting the card <em>exactly</em> on the block top makes its lowest face - and the lower edges of its side faces
+     * - coplanar with the ground quad, which z-fights: the card's outline shimmers even though the item itself is
+     * provably at rest (traced: {@code posY}, {@code prevPosY} and {@code rotationPitch} all constant). Two hundredths
+     * of a block is invisible from any normal angle, far above the depth resolution, and keeps the card above the drop
+     * shadow quad, which sits 1/64 block above the block top.
+     */
+    private static final float GROUND_CLEARANCE_BLOCKS = 0.02F;
+
+    /**
+     * How far the card has to be pushed down, in card units, for its lowest face to sit just above the ground.
      *
      * <p>
      * Emit this <em>before</em> the flat rotations, where the local +Y axis still points at the sky.
@@ -163,12 +175,12 @@ public final class ClientPhysic {
      * The target is not "the card's centre on the shadow plane": a card is not symmetric about the card frame (see
      * {@link #CARD_STEP_UNITS}), and dropping it until its centre hits the plane leaves the visible face only ~0.005
      * blocks above the shadow quad, so the shadow - which {@code RenderManager} draws <em>after</em> the item -
-     * z-fights
-     * all over the card. Resting the lowest face on the block top instead puts the shadow quad strictly inside the
-     * card's thickness, where the card's upper face always occludes it.
+     * z-fights all over the card.
      */
     public static float shadowDropCardUnits() {
-        float blocks = SHADOW_DROP_BLOCKS - BLOCKS_PER_CARD_UNIT * CARD_STEP_UNITS / 2.0F + Config.flatCardSink;
+        float blocks = SHADOW_DROP_BLOCKS - BLOCKS_PER_CARD_UNIT * CARD_STEP_UNITS / 2.0F
+            - GROUND_CLEARANCE_BLOCKS
+            + Config.flatCardSink;
         return blocks / BLOCKS_PER_CARD_UNIT;
     }
 
@@ -180,7 +192,9 @@ public final class ClientPhysic {
      * still under a block, well clear of the shadow quad, and it cannot z-fight with the ground it lies on.
      */
     public static float shadowDropCardUnitsFlatQuad() {
-        float blocks = SHADOW_DROP_BLOCKS - BLOCKS_PER_CARD_UNIT * CARD_SHEET_UNITS + Config.flatCardSink;
+        float blocks = SHADOW_DROP_BLOCKS - BLOCKS_PER_CARD_UNIT * CARD_SHEET_UNITS
+            - GROUND_CLEARANCE_BLOCKS
+            + Config.flatCardSink;
         return blocks / BLOCKS_PER_CARD_UNIT;
     }
 
