@@ -73,8 +73,6 @@ Same scene, same camera: wooden sword, stone block, potion, a stack of five arro
 | `itemDropSound` | `step.cloth` | Fallback landing sound |
 | `itemFallSoundVolume` | `0.4` | Volume of the landing sound |
 | `flatCustomEntityRenderers` | `true` | Lay the models of mod-provided 3D dropped-item renderers flat too |
-| `flatImmortalDrops` | `true` | Handle Avaritia Expanded's immortal-drop burst (cancel its bobbing) |
-| `immortalBurstHeight` | `0` | Height of that burst above the item; `0` = at the item, `0.15` = the mod's own height |
 | `vanillaRendered` | empty | Item registry names (e.g. `minecraft:ender_pearl`) that should keep the vanilla pose |
 
 ### Config upgrades
@@ -99,12 +97,6 @@ file, it is migrated automatically:
   Construct is installed.
 - **Items carried by another entity** (Mo' Creatures ants, item-carrying mobs) keep the vanilla pose on purpose, so a
   mob carrying an item does not get a card glued to its body.
-- **Avaritia Expanded's immortal drops** are handled: the mod already draws its burst flat, so only the vanilla
-  bobbing it adds is cancelled - the item lies flat and the burst stays still, centred on the item (`flatImmortalDrops`,
-  default `true`). The compatibility mixin is a late mixin, so nothing is loaded (and no warning is printed) when
-  that mod is not installed.
-- **Other mods that replace the whole dropped-item renderer** (a `RenderItem` subclass drawing its own effects)
-  keep the vanilla pose on purpose, so unknown effects stay aligned with the item.
 - **Items in water/lava** still float the vanilla way — this mod does not change physics.
 - **Non-full blocks** (snow layers, slabs, …) are not special-cased; the card can clip slightly. The full mod has
   per-block offsets for that.

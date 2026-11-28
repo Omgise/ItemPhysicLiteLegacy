@@ -34,7 +34,7 @@ import net.minecraftforge.common.config.Property;
 public final class Config {
 
     /** Incremented whenever the options change in a way that needs a migration. */
-    private static final int CONFIG_VERSION = 3;
+    private static final int CONFIG_VERSION = 2;
 
     /** Sound category name, kept out of the method bodies so the migration can address it too. */
     private static final String CATEGORY_SOUND = "sound";
@@ -44,12 +44,6 @@ public final class Config {
 
     /** Multiplier for the spin / tumble animation. {@code 0} freezes items in their resting pose. */
     public static float rotationSpeed = 1.0F;
-
-    /** Extra height (blocks) of Avaritia Expanded's burst above the dropped item; 0.15 is what that mod uses. */
-    public static float immortalBurstHeight = 0.0F;
-
-    /** Lay Avaritia Expanded's immortal-drop burst flat together with the item. */
-    public static boolean flatImmortalDrops = true;
 
     /** Lay the models of mod-provided 3D dropped-item renderers flat too (Avaritia, ...). */
     public static boolean flatCustomEntityRenderers = true;
@@ -109,20 +103,6 @@ public final class Config {
                 0.0F,
                 5.0F,
                 "Multiplier for the spin/tumble animation. 0 = items never move, 1 = default.");
-
-            immortalBurstHeight = configuration.getFloat(
-                "immortalBurstHeight",
-                Configuration.CATEGORY_GENERAL,
-                immortalBurstHeight,
-                -1.0F,
-                1.0F,
-                "Height (in blocks) of Avaritia Expanded's immortal-drop burst above the item. 0 puts the star at the item's position (default); 0.15 matches that mod's own height.");
-
-            flatImmortalDrops = configuration.getBoolean(
-                "flatImmortalDrops",
-                Configuration.CATEGORY_GENERAL,
-                flatImmortalDrops,
-                "Lay Avaritia Expanded's immortal-drop burst flat together with the item (requires that mod).");
 
             flatCustomEntityRenderers = configuration.getBoolean(
                 "flatCustomEntityRenderers",
@@ -212,16 +192,6 @@ public final class Config {
             for (String removed : new String[] { "showPickupTooltip", "customThrow", "showPowerText",
                 "throwPowerTickCoefficient", "throwPowerMax" }) {
                 general.remove(removed);
-            }
-        }
-
-        if (from < 3) {
-            // v1.4.5 shipped 0.15 as the default height for the Avaritia Expanded burst; the flat pose needs 0 so the
-            // star sits on the item. Only touch files that still carry that default.
-            Property height = general.get("immortalBurstHeight");
-            if (height != null && Math.abs(height.getDouble() - 0.15D) < 0.001D) {
-                height.set("0.0");
-                immortalBurstHeight = 0.0F;
             }
         }
 

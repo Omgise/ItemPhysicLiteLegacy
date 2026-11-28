@@ -7,8 +7,6 @@
  */
 package com.omgise.itemphysiclite.client;
 
-import net.minecraft.client.renderer.entity.RenderItem;
-import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.item.EntityItem;
 
 import com.omgise.itemphysiclite.Config;
@@ -22,9 +20,6 @@ import com.omgise.itemphysiclite.Config;
  */
 public final class ClientPhysic {
 
-    /** Renderer class Avaritia Expanded uses for its "immortal drop" items (its burst is drawn separately). */
-    public static final String AVARITIA_EXPANDED_RENDERER = "com.lkust.avaritiaexpanded.client.render.RenderImmortalDrop";
-
     /** Nanotime of the previous frame, refreshed at the end of every render tick. */
     public static long tick;
 
@@ -32,28 +27,6 @@ public final class ClientPhysic {
     public static double rotation;
 
     private ClientPhysic() {}
-
-    /**
-     * Whether the entity is still drawn by the plain {@code RenderItem}.
-     *
-     * <p>
-     * Mods that replace the whole renderer with a {@code RenderItem} subclass usually draw their own world-space
-     * effects next to the item (Avaritia Expanded's burst around immortal drops, ...). Those effects assume the vanilla
-     * upright, bobbing pose, so such items keep the vanilla pose entirely.
-     */
-    public static boolean hasPlainItemRenderer(EntityItem item) {
-        if (item == null || item.worldObj == null) {
-            return false;
-        }
-        Object renderer = RenderManager.instance.getEntityRenderObject(item);
-        if (renderer == null) {
-            return false;
-        }
-        return renderer.getClass() == RenderItem.class
-            || (Config.flatImmortalDrops && AVARITIA_EXPANDED_RENDERER.equals(
-                renderer.getClass()
-                    .getName()));
-    }
 
     public static void applyRotations(EntityItem item) {
         if (item.worldObj == null || !Config.enabled) {
@@ -84,5 +57,4 @@ public final class ClientPhysic {
         applyRotations(item);
         org.lwjgl.opengl.GL11.glRotatef(item.rotationPitch, 1.0F, 0.0F, 0.0F);
     }
-
 }
