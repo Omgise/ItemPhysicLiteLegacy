@@ -280,6 +280,10 @@ public final class SelfTest {
             spawnAndKillBoss(minecraft);
         }
 
+        if ("immortal".equals(scene())) {
+            spawnImmortalDrops(minecraft, world);
+        }
+
         // The wand scene is measured by centroid, so it must contain nothing else that the pixel masks could pick up.
         if ("wand".equals(scene()) || "empty".equals(scene())) {
             return;
@@ -291,6 +295,54 @@ public final class SelfTest {
             // realistic test is to spawn the converted entity directly.
             spawnItem(world, this.baseX + 2.7D, GROUND_Y + 0.7D, this.baseZ + 0.5D - 3.5D, tool, true);
             LOG.info("SELFTEST: spawned Tinkers tool (FancyEntityItem)");
+        }
+    }
+
+    /** Item name of the drop the immortal scene uses, so the armour / bow / sword paths can all be exercised. */
+    private static String immortalItemName() {
+        return System.getProperty("itemphysiclite.selftest.immortalItem", "Infinity_Sword");
+    }
+
+    /**
+     * Drops Avaritia's own immortal-item entities, which Avaritia Expanded turns into {@code EntityImmortalDrop} and
+     * decorates with its glow - the effect this mod replaces with a flat burst.
+     */
+    private void spawnImmortalDrops(Minecraft minecraft, World clientWorld) {
+        int count = Integer.getInteger("itemphysiclite.selftest.immortalCount", 1);
+        // Spawn on the integrated server: the client then receives the drop through the normal entity pipeline, which
+        // is what the game does when a player throws the item.
+        net.minecraft.server.MinecraftServer server = net.minecraft.server.MinecraftServer.getServer();
+        World world = server == null ? clientWorld : server.worldServerForDimension(0);
+        for (int i = 0; i < count; ++i) {
+            double x = this.baseX + 0.5D + (i - (count - 1) / 2.0D) * 2.0D;
+            double z = this.baseZ + 0.5D - 3.5D;
+            if (Boolean.getBoolean("itemphysiclite.selftest.immortalOnBlock")) {
+                // Mimics dropping the item onto a block-high display pedestal.
+                world.setBlock(MathHelper.floor_double(x), (int) GROUND_Y, MathHelper.floor_double(z), Blocks.stone);
+            }
+            EntityItem drop = null;
+            try {
+                Class<?> type = Class.forName("fox.spiteful.avaritia.entity.EntityImmortalItem");
+                drop = (EntityItem) type
+                    .getConstructor(World.class, double.class, double.class, double.class, ItemStack.class)
+                    .newInstance(world, x, GROUND_Y + 0.6D, z, new ItemStack(avaritiaItem(immortalItemName())));
+            } catch (Throwable t) {
+                LOG.info("SELFTEST: EntityImmortalItem unavailable ({}), using a plain EntityItem", t.toString());
+            }
+            if (drop == null) {
+                drop = new EntityItem(world, x, GROUND_Y + 0.6D, z, new ItemStack(avaritiaItem(immortalItemName())));
+            }
+            drop.motionX = 0.0D;
+            drop.motionY = 0.0D;
+            drop.motionZ = 0.0D;
+            world.spawnEntityInWorld(drop);
+            LOG.info(
+                "SELFTEST: spawned immortal drop {} at {}, {}, {}",
+                drop.getClass()
+                    .getName(),
+                x,
+                GROUND_Y,
+                z);
         }
     }
 

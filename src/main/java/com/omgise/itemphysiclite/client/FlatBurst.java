@@ -38,12 +38,22 @@ public final class FlatBurst {
         float green = ((color >> 8) & 0xFF) / 255.0F;
         float blue = (color & 0xFF) / 255.0F;
 
+        // Own the whole state instead of inheriting it. Another renderer can leave anything behind - a block entity
+        // renderer (BiblioCraft's display cases and sword pedestals are the ones reported) is free to leave blending,
+        // culling, alpha test or a colour behind, and an inherited state turns the burst invisible for that frame,
+        // which reads as "the beam sometimes does not show up". glPushAttrib/glPopAttrib hands everything back.
         GL11.glPushMatrix();
+        GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
         GL11.glDisable(GL11.GL_TEXTURE_2D);
         GL11.glDisable(GL11.GL_LIGHTING);
+        GL11.glDisable(GL11.GL_CULL_FACE);
+        GL11.glDisable(GL11.GL_ALPHA_TEST);
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+        GL11.glEnable(GL11.GL_DEPTH_TEST);
         GL11.glDepthMask(false);
+        GL11.glShadeModel(GL11.GL_SMOOTH);
+        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
 
         Tessellator tessellator = Tessellator.instance;
         tessellator.startDrawingQuads();
@@ -80,10 +90,7 @@ public final class FlatBurst {
 
         tessellator.draw();
 
-        GL11.glDepthMask(true);
-        GL11.glDisable(GL11.GL_BLEND);
-        GL11.glEnable(GL11.GL_LIGHTING);
-        GL11.glEnable(GL11.GL_TEXTURE_2D);
+        GL11.glPopAttrib();
         GL11.glPopMatrix();
     }
 }
