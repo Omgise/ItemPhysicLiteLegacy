@@ -335,14 +335,19 @@ public final class SelfTest {
             drop.motionX = 0.0D;
             drop.motionY = 0.0D;
             drop.motionZ = 0.0D;
+            String yaw = System.getProperty("itemphysiclite.selftest.immortalYaw");
+            if (yaw != null) {
+                drop.rotationYaw = Float.parseFloat(yaw);
+            }
             world.spawnEntityInWorld(drop);
             LOG.info(
-                "SELFTEST: spawned immortal drop {} at {}, {}, {}",
+                "SELFTEST: spawned immortal drop {} at {}, {}, {} yaw={}",
                 drop.getClass()
                     .getName(),
                 x,
                 GROUND_Y,
-                z);
+                z,
+                drop.rotationYaw);
         }
     }
 
@@ -538,6 +543,11 @@ public final class SelfTest {
 
         if ("boss".equals(scene)) {
             // The boss and its loot are spawned by spawnAndKillBoss; nothing is dropped up front.
+            return new ItemStack[0];
+        }
+
+        if ("immortal".equals(scene)) {
+            // The immortal drop is spawned by spawnImmortalDrops; nothing is dropped up front.
             return new ItemStack[0];
         }
 

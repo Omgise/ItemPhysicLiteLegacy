@@ -42,8 +42,14 @@ import com.omgise.itemphysiclite.client.FlatBurst;
 @Mixin(targets = "com.lkust.avaritiaexpanded.client.render.RenderImmortalDrop", remap = false)
 public abstract class MixinRenderImmortalDrop {
 
-    /** Vanilla's 2D card is drawn {@code 0.0625 + 0.021875} along its local normal. */
-    private static final double CARD_OFFSET = 0.0625D + 0.021875D;
+    /**
+     * Clearance between the burst and the plane the card rests on, in blocks.
+     *
+     * <p>
+     * Enough to stay above the block top and above the drop shadow quad (1/64 block) at any depth precision, small
+     * enough to be invisible.
+     */
+    private static final double BURST_LIFT = 0.02D;
 
     /** Dev switch: log every immortal-drop burst, to check that it is drawn every frame. */
     private static final boolean DEBUG = Boolean.getBoolean("itemphysiclite.debug.immortal");
@@ -71,22 +77,28 @@ public abstract class MixinRenderImmortalDrop {
             return;
         }
 
-        // The mod's y already contains its own hover (bob + 0.15); the card sits on the entity position instead, so
-        // take that from the entity the same way RenderManager interpolates it.
-        double entityY = item.lastTickPosY + (item.posY - item.lastTickPosY) * partialTicks;
-        double yawRad = Math.toRadians(item.rotationYaw);
-        double pitchRad = Math.toRadians(item.rotationPitch);
-        double dx = CARD_OFFSET * Math.sin(yawRad);
-        double dy = -CARD_OFFSET * Math.cos(yawRad) * Math.cos(pitchRad);
-        double dz = -CARD_OFFSET * Math.cos(yawRad) * Math.sin(pitchRad);
+        // All three coordinates are relative to the camera (RenderManager subtracts its own position before calling the
+        // renderer), so the y handed over here must not be replaced with the entity's absolute posY: that would put the
+        // star a whole camera height below the world.
+        //
+        // The mod's y is the entity y plus its own hover (bob + 0.15). The card sits on the entity y instead - that is
+        // what RenderItem.doRender uses once shouldBob() is off - so take the same 0.15 + bob back off.
+        float age = (float) item.age + partialTicks;
+        float hover = net.minecraft.util.MathHelper.sin(age / 10.0F + item.hoverStart) * 0.1F + 0.1F;
 
         GL11.glPushMatrix();
         // The item renderer drops the model onto the shadow plane (see ClientPhysic#applyFlatPose), so the burst has to
         // follow it down or it would hover half a bubble above the item it belongs to.
+        //
+        // Nothing is added along the card's normal: once the card lies flat that normal is horizontal, and the old
+        // -CARD_OFFSET * cos(yaw) term moved the star up or down by up to 0.07 blocks depending on the item's yaw. For
+        // half of all yaws that put the whole star below the block top - inside the ground and invisible - which reads
+        // as "the glow sometimes does not show up". A small constant lift keeps it above the ground plane and above the
+        // drop shadow quad for every yaw.
         GL11.glTranslated(
-            x + dx,
-            entityY - ClientPhysic.droppedModelDropBlocks() + dy + Config.immortalBurstHeight,
-            z + dz);
+            x,
+            y - hover - 0.15D - ClientPhysic.droppedModelDropBlocks() + BURST_LIFT + Config.immortalBurstHeight,
+            z);
         GL11.glRotatef(item.rotationYaw, 0.0F, 1.0F, 0.0F);
         FlatBurst.render(item, color, partialTicks);
         GL11.glPopMatrix();
@@ -98,7 +110,7 @@ public abstract class MixinRenderImmortalDrop {
                     item.getEntityId(),
                     item.age,
                     Integer.toHexString(color),
-                    entityY);
+                    y - hover - 0.15D);
         }
     }
 }
