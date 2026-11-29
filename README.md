@@ -37,6 +37,10 @@ Same scene, same camera: wooden sword, stone block, potion, a stack of five arro
   eldritch bosses drop) draw their own burst and hand the item to a renderer of their own; those keep the vanilla
   floating card inside the effect instead of lying flat underneath it. A pearl you throw yourself is an ordinary drop
   and still lies flat
+- **Avaritia Expanded's immortal-drop glow** — the flat star replaces that mod's own burst and takes its colour straight
+  from it: `02_immortalItemGlow` switches it, `03_immortalItemGlowColor` picks `rainbow` (default) or a `#RRGGBB` colour,
+  and `off` hides it. Like the mod's star it is drawn additively, so a red glow over grass reads warmer than it looks in
+  the config
 - **Vanilla rendering untouched** — the pose is injected into `RenderItem` itself, so atlas binding, item colours,
   enchantment glint, multi-pass items, block-item scaling and the Forge `IItemRenderer` hook all keep working
 - **Landing sounds** — items play the step sound of the block they land on (configurable), including partial blocks
