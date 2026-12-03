@@ -12,8 +12,11 @@ import net.minecraft.entity.item.EntityItem;
 import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.lkust.avaritiaexpanded.client.render.RenderImmortalDrop;
 import com.omgise.itemphysiclite.Config;
@@ -51,11 +54,74 @@ public abstract class MixinRenderImmortalDrop {
      */
     private static final double BURST_LIFT = 0.02D;
 
-    /** Dev switch: log every immortal-drop burst, to check that it is drawn every frame. */
+    /**
+     * 
+     * /** Dev switch: log every immortal-drop burst, to check that it is drawn every frame.
+     */
     private static final boolean DEBUG = Boolean.getBoolean("itemphysiclite.debug.immortal");
+
+    /**
+     * How long after the mod last asked for its own burst we keep drawing ours, in milliseconds.
+     *
+     * <p>
+     * Long enough to bridge the frames in which Avaritia Expanded decides not to call {@code drawBurst} (its
+     * {@code instanceof EntityImmortalDrop} test fails while Avaritia flips the entity class), short enough that
+     * turning the mod's glow off still hides the burst almost immediately.
+     */
+    private static final long CALL_MEMORY_MILLIS = 120L;
+
+    /** Colour the mod resolved on the last frame it drew its own burst. */
+    @Unique
+    private int itemphysiclite$lastColour = 0xFFFFFF;
+
+    /** Wall clock of that frame. */
+    @Unique
+    private long itemphysiclite$lastCallMillis;
 
     @Shadow(remap = false)
     private void drawBurst(EntityItem item, double x, double y, double z, float partialTicks, int color) {}
+
+    /**
+     * Draws the flat burst every frame the immortal renderer is used.
+     *
+     * <p>
+     * Drawing from the redirect alone (the previous approach) made the burst vanish for stretches: the mod only calls
+     * {@code drawBurst} while its own {@code instanceof EntityImmortalDrop} test passes, and Avaritia converts drops
+     * between {@code EntityItem} and its immortal subclass, so that test fails for whole seconds. The redirect is still
+     * where the resolved colour and the mod's own glow switch are observed, but the drawing happens here, and only the
+     * mod's recent intent gates it.
+     */
+    @Inject(method = "func_76986_a", at = @At("HEAD"), remap = false)
+    private void itemphysiclite$drawBurstEveryFrame(EntityItem item, double x, double y, double z, float yaw,
+        float partialTicks, CallbackInfo ci) {
+        if (!Config.enabled || !Config.flatImmortalDrops || item == null) {
+            return;
+        }
+        if (System.currentTimeMillis() - this.itemphysiclite$lastCallMillis > CALL_MEMORY_MILLIS) {
+            return;
+        }
+
+        // At the head of the render the y is the plain, camera-relative entity y: the mod's own hover (bob + 0.18) is
+        // only added to the argument of its drawBurst call, which happens later in the same method. Nothing has to be
+        // taken back off here - subtracting it again pushes the star well below the ground.
+        GL11.glPushMatrix();
+        // Nothing is added along the card's normal: once the card lies flat that normal is horizontal, and a term along
+        // it moved the star up or down by up to 0.07 blocks depending on the item's yaw. A small constant lift keeps it
+        // above the ground plane and above the drop shadow quad for every yaw.
+        GL11.glTranslated(x, y - ClientPhysic.droppedModelDropBlocks() + BURST_LIFT + Config.immortalBurstHeight, z);
+        GL11.glRotatef(item.rotationYaw, 0.0F, 1.0F, 0.0F);
+        FlatBurst.render(item, this.itemphysiclite$lastColour, partialTicks);
+        GL11.glPopMatrix();
+
+        if (DEBUG) {
+            org.apache.logging.log4j.LogManager.getLogger("ItemPhysicLite/Immortal")
+                .info(
+                    "IMMORTAL id={} age={} colour={}",
+                    item.getEntityId(),
+                    item.age,
+                    Integer.toHexString(this.itemphysiclite$lastColour));
+        }
+    }
 
     @Redirect(
         method = "func_76986_a",
@@ -65,52 +131,14 @@ public abstract class MixinRenderImmortalDrop {
         remap = false)
     private void itemphysiclite$takeOverBurst(RenderImmortalDrop self, EntityItem item, double x, double y, double z,
         float partialTicks, int color) {
-        // Reaching here already means the mod's own glow switch is on and its colour resolved to a real colour.
+        // Reaching here means the mod's own glow switch is on and its colour resolved to a real colour.
+        this.itemphysiclite$lastColour = color;
+        this.itemphysiclite$lastCallMillis = System.currentTimeMillis();
         if (!Config.enabled || !Config.flatImmortalDrops) {
             // Our takeover is off: the mod keeps drawing its own star, exactly as it would without this mod.
             if (item != null) {
                 this.drawBurst(item, x, y, z, partialTicks, color);
             }
-            return;
-        }
-        if (item == null) {
-            return;
-        }
-
-        // All three coordinates are relative to the camera (RenderManager subtracts its own position before calling the
-        // renderer), so the y handed over here must not be replaced with the entity's absolute posY: that would put the
-        // star a whole camera height below the world.
-        //
-        // The mod's y is the entity y plus its own hover (bob + 0.15). The card sits on the entity y instead - that is
-        // what RenderItem.doRender uses once shouldBob() is off - so take the same 0.15 + bob back off.
-        float age = (float) item.age + partialTicks;
-        float hover = net.minecraft.util.MathHelper.sin(age / 10.0F + item.hoverStart) * 0.1F + 0.1F;
-
-        GL11.glPushMatrix();
-        // The item renderer drops the model onto the shadow plane (see ClientPhysic#applyFlatPose), so the burst has to
-        // follow it down or it would hover half a bubble above the item it belongs to.
-        //
-        // Nothing is added along the card's normal: once the card lies flat that normal is horizontal, and the old
-        // -CARD_OFFSET * cos(yaw) term moved the star up or down by up to 0.07 blocks depending on the item's yaw. For
-        // half of all yaws that put the whole star below the block top - inside the ground and invisible - which reads
-        // as "the glow sometimes does not show up". A small constant lift keeps it above the ground plane and above the
-        // drop shadow quad for every yaw.
-        GL11.glTranslated(
-            x,
-            y - hover - 0.15D - ClientPhysic.droppedModelDropBlocks() + BURST_LIFT + Config.immortalBurstHeight,
-            z);
-        GL11.glRotatef(item.rotationYaw, 0.0F, 1.0F, 0.0F);
-        FlatBurst.render(item, color, partialTicks);
-        GL11.glPopMatrix();
-
-        if (DEBUG) {
-            org.apache.logging.log4j.LogManager.getLogger("ItemPhysicLite/Immortal")
-                .info(
-                    "IMMORTAL burst id={} age={} color={} y={}",
-                    item.getEntityId(),
-                    item.age,
-                    Integer.toHexString(color),
-                    y - hover - 0.15D);
         }
     }
 }
